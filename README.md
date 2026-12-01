@@ -1,6 +1,6 @@
 # biped-agent
 
-Squelette Next.js qui vérifie la connexion à Supabase.
+Agent de suivi des clients Biped : connexion, classement par risque et brouillons à valider (rien n'est envoyé).
 
 ## Lancer en local
 
@@ -8,6 +8,7 @@ Squelette Next.js qui vérifie la connexion à Supabase.
 npm install
 cp .env.example .env.local
 npm run dev
+npm test
 ```
 
 Puis ouvrir http://localhost:3000.
