@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { noter, DELAI_RELANCE, SEUIL_SILENCE } from './note.mjs';
-import { lireNotes, joursOuvres } from './memoire.mjs';
+import { lireNotes } from './memoire.mjs';
+import { joursOuvres } from './calendrier.mjs';
 
 const JOUR = 86400000;
 
@@ -41,7 +42,7 @@ function brute(client, aujourdhui) {
   const relanceDepuis = (date) => relances.some((r) => r.date >= date && r.date <= aujourdhui);
 
   if (client.refus) {
-    if (relanceDepuis(client.refus.date)) return finSuivi('reconquête faite après le refus');
+    if (relances.some((r) => r.date > client.refus.date && r.date <= aujourdhui)) return finSuivi('reconquête faite après le refus');
     return { action: 'Reconquête', pour: 'Pierre', dateLimite: aujourdhui, jalon: 'refus clair' };
   }
   if (client.prochainChallenge) {
@@ -49,6 +50,9 @@ function brute(client, aujourdhui) {
   }
   if (client.attente && client.attente > aujourdhui) {
     return { action: 'Attente', pour: null, dateLimite: client.attente, jalon: 'le client a demandé d\'attendre' };
+  }
+  if (client.rdvPrevu && client.rdvPrevu >= aujourdhui) {
+    return { action: 'Attente', pour: null, dateLimite: client.rdvPrevu, jalon: `rendez-vous prévu le ${client.rdvPrevu}` };
   }
   if (client.promesse && !(client.promesse.echeance > aujourdhui)) {
     const { quoi, echeance = aujourdhui, qui = 'Pierre' } = client.promesse;
@@ -82,7 +86,7 @@ function brute(client, aujourdhui) {
   if (j >= 120 && !rendezVous.some((d) => d >= debut && d <= aujourdhui) && !relanceDepuis(plus(debut, 120))) {
     return { action: gros ? rdv(client) : 'Appel', pour: 'Hugues', dateLimite: plus(debut, 120), jalon: 'J+120 · aucun rendez-vous depuis le challenge' };
   }
-  if (aujourdhui >= fin && j < 120 && !rendezVous.some((d) => d >= fin && d <= aujourdhui) && !relanceSansSuite) {
+  if (aujourdhui >= fin && j < 120 && !client.bilanDecline && !rendezVous.some((d) => d >= fin && d <= aujourdhui) && !relanceSansSuite) {
     const dateLimite = plus(debut, DELAI_BILAN);
     const retard = dateLimite < aujourdhui ? `bilan en retard (prévu avant le ${dateLimite})` : 'bilan à faire';
     return { action: rdv(client), pour: 'Hugues', dateLimite, jalon: `fin du challenge · ${retard}` };

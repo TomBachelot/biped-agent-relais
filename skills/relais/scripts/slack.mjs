@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { passage } from './decision.mjs';
+import { estOuvre } from './calendrier.mjs';
 
 const jjmm = (d) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
 const jourLong = (d) =>
@@ -94,6 +95,7 @@ function nomClient(id, a, demo) {
 
 export function messageSlack(donnees, aujourdhui) {
   const { clients, aVerifier = [], sourcesNonLues = [], nonLus = 0, demo = false } = donnees;
+  if (!estOuvre(aujourdhui)) return '';
   const { jour, tous } = passage(clients, aujourdhui);
   const affichage = Object.fromEntries(clients.map((c) => [c.id, c.affichage ?? {}]));
   const obsoletes = tous.filter((r) => r.obsolete);

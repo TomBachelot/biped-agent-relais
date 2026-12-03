@@ -1,7 +1,6 @@
 export const EVENEMENTS = ['proposé', 'envoyé', 'modifié', 'fait', 'refusé', 'reporté', 'obsolète', 'réponse'];
 
 const MOTIF = /^\[Relais\] (\d{4}-\d{2}-\d{2}) · ([^·]+?) · ([^·]+?)(?: · ([\s\S]*))?$/;
-const JOUR = 86400000;
 
 export function lireNote(texte) {
   const m = MOTIF.exec(String(texte).trim());
@@ -42,13 +41,4 @@ export function lireNotes(textes = []) {
     }
   }
   return { evenements, enCours, refusParAction };
-}
-
-export function joursOuvres(de, a) {
-  let n = 0;
-  for (let t = Date.parse(`${de}T00:00:00Z`) + JOUR; t <= Date.parse(`${a}T00:00:00Z`); t += JOUR) {
-    const jour = new Date(t).getUTCDay();
-    if (jour !== 0 && jour !== 6) n += 1;
-  }
-  return n;
 }
