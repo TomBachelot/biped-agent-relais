@@ -84,6 +84,37 @@ test('jour calme : pas de message', () => {
   assert.equal(messageSlack({ clients: [vert] }, aujourdhui), '');
 });
 
+const avecNotes = (...notesRelais) => ({ ...client, notesRelais });
+
+test('proposition en cours : rappel sous le bloc', () => {
+  const m = messageSlack({ clients: [avecNotes('[Relais] 2026-12-02 · proposé · Appel · créneau 2026-12-04 evt-1')] }, aujourdhui);
+  assert.equal(m.split('\n').at(-1), '⏳ Prêt depuis le 02/12, pas encore traité');
+});
+
+test('proposition oubliée 3 jours ouvrés : Hugues prévenu', () => {
+  const m = messageSlack({ clients: [avecNotes('[Relais] 2026-11-27 · proposé · Appel')] }, aujourdhui);
+  assert.ok(m.includes('⏳ Prêt depuis le 27/11, pas encore traité · Hugues, tu peux regarder ?'));
+});
+
+test('créneau passé : question à la place de l\'action', () => {
+  const m = messageSlack({ clients: [avecNotes('[Relais] 2026-11-30 · proposé · Appel · créneau 2026-12-01 evt-1')] }, aujourdhui);
+  assert.ok(m.includes('❓ Comment s\'est passé l\'appel prévu le 01/12 ? Dis-le-moi ici, je prépare la suite.'));
+  assert.ok(!m.includes('→ '));
+  assert.ok(!m.includes('Prêt'));
+});
+
+test('proposition devenue inutile : ligne 🧹, même un jour calme', () => {
+  const vert = { ...avecNotes('[Relais] 2026-12-01 · proposé · Mail · brouillon r-1'), prochainChallenge: '2027-01-10' };
+  const m = messageSlack({ clients: [vert] }, aujourdhui);
+  assert.equal(m, '☀️ Relais · jeudi 3 décembre · aucun client à voir\n\n🧹 Plus utile, tu peux supprimer : <https://crm.exemple/fiche/1|Entreprise Test> (brouillon Mail du 01/12)');
+});
+
+test('source illisible 3 jours de suite : Hugues prévenu', () => {
+  const s = { source: 'Gmail', reparation: 'reconnecter Gmail dans Claude', joursDeSuite: 3 };
+  const m = messageSlack({ clients: [client], sourcesNonLues: [s] }, aujourdhui);
+  assert.ok(m.split('\n\n')[1].endsWith('silence. 3ᵉ jour de suite : Hugues, tu peux regarder ?'));
+});
+
 test('date limite passée : aujourd\'hui, avec la date prévue', () => {
   const sansRelance = { ...client, relances: [], echanges: [] };
   const m = messageSlack({ clients: [sansRelance] }, aujourdhui);
