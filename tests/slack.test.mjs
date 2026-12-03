@@ -109,6 +109,24 @@ test('proposition devenue inutile : ligne 🧹, même un jour calme', () => {
   assert.equal(m, '☀️ Relais · jeudi 3 décembre · aucun client à voir\n\n🧹 Plus utile, tu peux supprimer : <https://crm.exemple/fiche/1|Entreprise Test> (brouillon Mail du 01/12)');
 });
 
+test('liens vers ce qui est prêt : rappel, question, à supprimer', () => {
+  const rappel = messageSlack({ clients: [avecNotes('[Relais] 2026-12-02 · proposé · Appel · créneau 2026-12-04 evt-1 https://agenda.exemple/e/1')] }, aujourdhui);
+  assert.equal(rappel.split('\n').at(-1), '⏳ <https://agenda.exemple/e/1|Prêt> depuis le 02/12, pas encore traité');
+  const question = messageSlack({ clients: [avecNotes('[Relais] 2026-11-30 · proposé · Appel · créneau 2026-12-01 evt-1 https://agenda.exemple/e/1')] }, aujourdhui);
+  assert.ok(question.includes('❓ Comment s\'est passé <https://agenda.exemple/e/1|l\'appel> prévu le 01/12 ?'));
+  const vert = { ...avecNotes('[Relais] 2026-12-01 · proposé · Mail · brouillon r-1 https://mail.exemple/b/1'), prochainChallenge: '2027-01-10' };
+  assert.ok(messageSlack({ clients: [vert] }, aujourdhui).endsWith('(<https://mail.exemple/b/1|brouillon Mail> du 01/12)'));
+});
+
+test('mode démo : aucun lien dans les lignes ⏳ et 🧹', () => {
+  const vert = { ...avecNotes('[Relais] 2026-12-01 · proposé · Mail · brouillon r-1 https://mail.exemple/b/1'), prochainChallenge: '2027-01-10' };
+  const enCours = { ...avecNotes('[Relais] 2026-12-02 · proposé · Appel · créneau 2026-12-04 evt-1 https://agenda.exemple/e/1'), id: '87654321' };
+  const m = messageSlack({ clients: [vert, enCours], demo: true }, aujourdhui);
+  assert.ok(m.includes('⏳ Prêt depuis le 02/12'));
+  assert.ok(m.includes('🧹 Plus utile, tu peux supprimer : Client 5678 (brouillon Mail du 01/12)'));
+  assert.ok(!m.includes('http'));
+});
+
 test('source illisible 3 jours de suite : Hugues prévenu', () => {
   const s = { source: 'Gmail', reparation: 'reconnecter Gmail dans Claude', joursDeSuite: 3 };
   const m = messageSlack({ clients: [client], sourcesNonLues: [s] }, aujourdhui);
