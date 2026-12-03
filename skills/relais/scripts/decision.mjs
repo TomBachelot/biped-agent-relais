@@ -12,6 +12,7 @@ export const MAX_PAR_JOUR = 5;
 export const MAX_REFUS = 3;
 export const DUREE_CHALLENGE = 12;
 export const DELAI_BILAN = 30;
+export const REPORT_BILAN = 30;
 export const OUBLI = 3;
 
 const temps = (d) => Date.parse(`${d}T00:00:00Z`);
@@ -59,44 +60,53 @@ function brute(client, aujourdhui) {
     return { action: 'Promesse', pour: qui, dateLimite: echeance, jalon: `promesse non tenue : ${quoi}` };
   }
 
-  const derniere = [...relances].filter((r) => r.date <= aujourdhui).sort((a, b) => a.date.localeCompare(b.date)).at(-1);
-  if (derniere && !derniere.repondue) {
-    const age = ecart(derniere.date, aujourdhui);
-    if (age < DELAI_RELANCE) {
-      return { action: 'Attente', pour: null, dateLimite: plus(derniere.date, DELAI_RELANCE), jalon: `réponse attendue à la relance du ${derniere.date}` };
-    }
-    const type = derniere.type ?? 'Mail';
-    const suivante = ESCALADE[ESCALADE.indexOf(type) + 1];
-    if (suivante) {
-      return { action: suivante, pour: 'Pierre', dateLimite: aujourdhui, jalon: `${type} sans réponse depuis ${age} jours` };
-    }
+  const reports = client.bilanReporte ?? [];
+  const bilanDecline = Boolean(client.bilanDecline) || reports.length >= 2;
+  if (reports.length === 1 && plus(reports[0], REPORT_BILAN) > aujourdhui) {
+    return { action: 'Attente', pour: null, dateLimite: plus(reports[0], REPORT_BILAN), jalon: 'bilan reporté par le client' };
   }
+
+  const derniere = [...relances].filter((r) => r.date <= aujourdhui).sort((a, b) => a.date.localeCompare(b.date)).at(-1);
+  const sansReponse = derniere && !derniere.repondue;
+  const age = sansReponse ? ecart(derniere.date, aujourdhui) : null;
+  if (sansReponse && age < DELAI_RELANCE) {
+    return { action: 'Attente', pour: null, dateLimite: plus(derniere.date, DELAI_RELANCE), jalon: `réponse attendue à la relance du ${derniere.date}` };
+  }
+
+  if (j >= 395 && !relanceDepuis(plus(debut, 395))) {
+    return { action: 'Reconquête', pour: 'Pierre', dateLimite: plus(debut, 395), jalon: 'J+395 · pas revenu' };
+  }
+  if (j >= 213 && j < 395 && !relanceDepuis(plus(debut, 213))) {
+    return { action: gros ? rdv(client) : 'Mail', pour: 'Pierre', dateLimite: plus(debut, 213), jalon: 'J+213 · proposer le prochain challenge' };
+  }
+  if (j >= 120 && j < 213 && !rendezVous.some((d) => d >= debut && d <= aujourdhui) && !relanceDepuis(plus(debut, 120))) {
+    return { action: gros ? rdv(client) : 'Appel', pour: 'Hugues', dateLimite: plus(debut, 120), jalon: 'J+120 · aucun rendez-vous depuis le challenge' };
+  }
+
+  const type = sansReponse ? derniere.type ?? 'Mail' : null;
+  const suivante = sansReponse ? ESCALADE[ESCALADE.indexOf(type) + 1] : null;
+  if (suivante) {
+    return { action: suivante, pour: 'Pierre', dateLimite: aujourdhui, jalon: `${type} sans réponse depuis ${age} jours` };
+  }
+  const serieEpuisee = sansReponse && !contacts.some((d) => d > derniere.date);
+
+  if (j >= 395) return finSuivi('reconquête faite à J+395');
 
   const relancesDepuisFin = relances.filter((r) => r.date >= fin && r.date <= aujourdhui);
   const relanceSansSuite = relancesDepuisFin.length > 0 && !relancesDepuisFin.at(-1).repondue;
   const dernierContact = [...contacts, ...relances.map((r) => r.date).filter((d) => d <= aujourdhui)].sort().at(-1) ?? fin;
 
-  if (j >= 395) {
-    if (relanceDepuis(plus(debut, 395))) return finSuivi('reconquête faite à J+395');
-    return { action: 'Reconquête', pour: 'Pierre', dateLimite: plus(debut, 395), jalon: 'J+395 · pas revenu' };
-  }
-  if (j >= 213 && !relanceDepuis(plus(debut, 213))) {
-    return { action: gros ? rdv(client) : 'Mail', pour: 'Pierre', dateLimite: plus(debut, 213), jalon: 'J+213 · proposer le prochain challenge' };
-  }
-  if (j >= 120 && !rendezVous.some((d) => d >= debut && d <= aujourdhui) && !relanceDepuis(plus(debut, 120))) {
-    return { action: gros ? rdv(client) : 'Appel', pour: 'Hugues', dateLimite: plus(debut, 120), jalon: 'J+120 · aucun rendez-vous depuis le challenge' };
-  }
-  if (aujourdhui >= fin && j < 120 && !client.bilanDecline && !rendezVous.some((d) => d >= fin && d <= aujourdhui) && !relanceSansSuite) {
+  if (aujourdhui >= fin && j < 120 && !bilanDecline && !rendezVous.some((d) => d >= fin && d <= aujourdhui) && !relanceSansSuite) {
     const dateLimite = plus(debut, DELAI_BILAN);
     const retard = dateLimite < aujourdhui ? `bilan en retard (prévu avant le ${dateLimite})` : 'bilan à faire';
     return { action: rdv(client), pour: 'Hugues', dateLimite, jalon: `fin du challenge · ${retard}` };
   }
-  if (ecart(dernierContact, aujourdhui) >= SEUIL_SILENCE) {
+  if (!serieEpuisee && ecart(dernierContact, aujourdhui) >= SEUIL_SILENCE) {
     return { action: gros ? 'Appel' : 'Mail', pour: 'Pierre', dateLimite: aujourdhui, jalon: `aucun échange depuis ${ecart(dernierContact, aujourdhui)} jours` };
   }
 
   const jalons = [
-    [plus(dernierContact, SEUIL_SILENCE), `${SEUIL_SILENCE} jours sans échange`],
+    ...(serieEpuisee ? [] : [[plus(dernierContact, SEUIL_SILENCE), `${SEUIL_SILENCE} jours sans échange`]]),
     ...[120, 213, 395].map((n) => [plus(debut, n), `J+${n}`]),
   ].filter(([d]) => d > aujourdhui).sort(([a], [b]) => a.localeCompare(b));
   return {
