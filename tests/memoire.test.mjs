@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { lireNote, lireNotes, joursOuvres } from '../skills/relais/scripts/memoire.mjs';
+import { lireNote, lireNotes } from '../skills/relais/scripts/memoire.mjs';
 
 test('note de proposition : date, événement, action, brouillon, texte', () => {
   const e = lireNote('[Relais] 2026-12-02 · proposé · Mail · brouillon r-8f2 · texte : Bonjour · à bientôt');
@@ -57,10 +57,4 @@ test('refus comptés par action, dans le désordre', () => {
 
 test('aucune note : rien en cours, aucun refus', () => {
   assert.deepEqual(lireNotes(), { evenements: [], enCours: null, refusParAction: {} });
-});
-
-test('jours ouvrés : week-end exclu', () => {
-  assert.equal(joursOuvres('2026-12-04', '2026-12-07'), 1);
-  assert.equal(joursOuvres('2026-12-01', '2026-12-04'), 3);
-  assert.equal(joursOuvres('2026-12-03', '2026-12-03'), 0);
 });

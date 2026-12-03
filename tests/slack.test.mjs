@@ -135,6 +135,11 @@ test('clients pas encore lus : ligne 📚, même un jour calme', () => {
   );
 });
 
+test('jour férié ou week-end : pas de message', () => {
+  assert.equal(messageSlack({ clients: [client], nonLus: 3 }, '2026-12-25'), '');
+  assert.equal(messageSlack({ clients: [client] }, '2026-12-05'), '');
+});
+
 test('source illisible 3 jours de suite : Hugues prévenu', () => {
   const s = { source: 'Gmail', reparation: 'reconnecter Gmail dans Claude', joursDeSuite: 3 };
   const m = messageSlack({ clients: [client], sourcesNonLues: [s] }, aujourdhui);
