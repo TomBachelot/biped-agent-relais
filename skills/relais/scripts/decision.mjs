@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { noter, DELAI_RELANCE, SEUIL_SILENCE } from './note.mjs';
+import { lireNotes, joursOuvres } from './memoire.mjs';
 
 const JOUR = 86400000;
 
@@ -10,6 +11,7 @@ export const MAX_PAR_JOUR = 5;
 export const MAX_REFUS = 3;
 export const DUREE_CHALLENGE = 12;
 export const DELAI_BILAN = 30;
+export const OUBLI = 3;
 
 const temps = (d) => Date.parse(`${d}T00:00:00Z`);
 const ecart = (de, a) => Math.round((temps(a) - temps(de)) / JOUR);
@@ -37,13 +39,14 @@ function brute(client, aujourdhui) {
     return { action: 'Reconquête', pour: 'Pierre', dateLimite: aujourdhui, jalon: 'refus clair' };
   }
   if (client.prochainChallenge) {
-    return { action: 'Aucune', pour: null, dateLimite: null, jalon: `prochain challenge le ${client.prochainChallenge}` };
+    return { action: 'Aucune', pour: null, dateLimite: null, revue: client.prochainChallenge, jalon: `prochain challenge le ${client.prochainChallenge}` };
   }
   if (client.attente && client.attente > aujourdhui) {
     return { action: 'Attente', pour: null, dateLimite: client.attente, jalon: 'le client a demandé d\'attendre' };
   }
-  if (client.promesse) {
-    return { action: 'Promesse', pour: 'Pierre', dateLimite: aujourdhui, jalon: `promesse non tenue : ${client.promesse.quoi}` };
+  if (client.promesse && !(client.promesse.echeance > aujourdhui)) {
+    const { quoi, echeance = aujourdhui, qui = 'Pierre' } = client.promesse;
+    return { action: 'Promesse', pour: qui, dateLimite: echeance, jalon: `promesse non tenue : ${quoi}` };
   }
 
   const derniere = [...relances].filter((r) => r.date <= aujourdhui).sort((a, b) => a.date.localeCompare(b.date)).at(-1);
@@ -85,21 +88,40 @@ function brute(client, aujourdhui) {
     [plus(dernierContact, SEUIL_SILENCE), `${SEUIL_SILENCE} jours sans échange`],
     ...[120, 213, 395].map((n) => [plus(debut, n), `J+${n}`]),
   ].filter(([d]) => d > aujourdhui).sort(([a], [b]) => a.localeCompare(b));
-  return { action: 'Aucune', pour: null, dateLimite: null, jalon: jalons.length ? `prochain jalon ${jalons[0][1]} le ${jalons[0][0]}` : 'aucun jalon' };
+  return {
+    action: 'Aucune',
+    pour: null,
+    dateLimite: null,
+    revue: jalons[0]?.[0] ?? null,
+    jalon: jalons.length ? `prochain jalon ${jalons[0][1]} le ${jalons[0][0]}` : 'aucun jalon',
+  };
+}
+
+function suivi(choix, enCours, aujourdhui) {
+  if (!enCours) return choix;
+  const depuis = enCours.reporteAu ?? enCours.date;
+  if (depuis > aujourdhui) {
+    return { action: 'Attente', pour: null, dateLimite: depuis, jalon: `${enCours.action} reporté au ${depuis}`, enCours };
+  }
+  if (enCours.action !== choix.action) return { ...choix, obsolete: enCours };
+  const creneau = enCours.reporteAu ?? enCours.creneau;
+  if (creneau && creneau < aujourdhui) return { ...choix, enCours, question: true };
+  return { ...choix, enCours, oublie: joursOuvres(depuis, aujourdhui) >= OUBLI };
 }
 
 export function decider(client, aujourdhui, note = noter(client, aujourdhui).note) {
+  const { enCours, refusParAction: refuses } = lireNotes(client.notesRelais);
   let choix = brute(client, aujourdhui);
-  const refuses = client.refusParAction ?? {};
   if ((refuses[choix.action] ?? 0) >= MAX_REFUS) {
     const suivante = ESCALADE.slice(ESCALADE.indexOf(choix.action) + 1).find((a) => (refuses[a] ?? 0) < MAX_REFUS);
     choix = suivante && ESCALADE.includes(choix.action)
       ? { ...choix, action: suivante, jalon: `${choix.jalon} · ${choix.action} refusé ${MAX_REFUS} fois` }
       : { action: 'Aucune', pour: 'Hugues', dateLimite: null, jalon: `${choix.action} refusé ${MAX_REFUS} fois : à voir avec Hugues` };
   }
+  choix = suivi(choix, enCours, aujourdhui);
 
   const aFaire = !['Aucune', 'Attente'].includes(choix.action);
-  const urgent = aFaire && (Boolean(client.refus) || (note ?? 0) >= 8 || choix.dateLimite <= aujourdhui);
+  const urgent = aFaire && (Boolean(client.refus) || (note ?? 0) >= 8 || choix.dateLimite <= aujourdhui || Boolean(choix.oublie));
   const montant = client.montant ?? client.montant12mois ?? PRIX_PLANCHER;
   return { ...choix, gros: estGros(client), aFaire, urgent, priorite: (note ?? 0) * montant };
 }

@@ -105,15 +105,91 @@ test('après le décideur sans réponse : rien jusqu\'au prochain jalon', () => 
   assert.equal(decider(c, '2026-11-10').action, 'Aucune');
 });
 
+const refus = (action, n) => Array.from({ length: n }, (_, i) => `[Relais] 2026-09-1${i} · refusé · ${action}`);
+
 test('3 refus du même type : action suivante', () => {
-  const r = decider({ ...base, rendezVous: ['2026-09-20'], refusParAction: { Mail: 3 } }, '2026-11-19');
+  const r = decider({ ...base, rendezVous: ['2026-09-20'], notesRelais: refus('Mail', 3) }, '2026-11-19');
   assert.equal(r.action, 'Appel');
 });
 
+test('2 refus seulement : même action', () => {
+  const r = decider({ ...base, rendezVous: ['2026-09-20'], notesRelais: refus('Mail', 2) }, '2026-11-19');
+  assert.equal(r.action, 'Mail');
+});
+
 test('3 refus sans action suivante : à voir avec Hugues', () => {
-  const r = decider({ ...base, refusParAction: { 'RDV visio': 3 } }, '2026-09-15');
+  const r = decider({ ...base, notesRelais: refus('RDV visio', 3) }, '2026-09-15');
   assert.equal(r.action, 'Aucune');
   assert.equal(r.pour, 'Hugues');
+});
+
+test('promesse avec échéance future : pas encore due', () => {
+  const r = decider({ ...base, promesse: { quoi: 'devis', echeance: '2026-09-20', qui: 'Hugues' } }, '2026-09-15');
+  assert.notEqual(r.action, 'Promesse');
+});
+
+test('promesse échue : pour la personne qui a promis, date prévue', () => {
+  const r = decider({ ...base, promesse: { quoi: 'devis', echeance: '2026-09-20', qui: 'Hugues' } }, '2026-09-22');
+  assert.equal(r.action, 'Promesse');
+  assert.equal(r.pour, 'Hugues');
+  assert.equal(r.dateLimite, '2026-09-20');
+});
+
+test('client au vert : date de revue = prochain jalon', () => {
+  const r = decider({ ...base, rendezVous: ['2026-09-20'] }, '2026-10-01');
+  assert.equal(r.action, 'Aucune');
+  assert.equal(r.revue, '2026-11-19');
+});
+
+test('prochain challenge prévu : revue à sa date', () => {
+  assert.equal(decider({ ...base, prochainChallenge: '2027-03-01' }, '2026-11-01').revue, '2027-03-01');
+});
+
+test('proposition en cours : rappel, pas de nouvelle proposition', () => {
+  const c = { ...base, notesRelais: ['[Relais] 2026-09-14 · proposé · RDV visio · brouillon r-1'] };
+  const r = decider(c, '2026-09-15');
+  assert.equal(r.action, 'RDV visio');
+  assert.equal(r.enCours.brouillon, 'r-1');
+  assert.equal(r.oublie, false);
+});
+
+test('proposition sans geste depuis 3 jours ouvrés : urgente', () => {
+  const c = { ...base, notesRelais: ['[Relais] 2026-09-14 · proposé · RDV visio · brouillon r-1'] };
+  assert.equal(decider(c, '2026-09-16').oublie, false);
+  const r = decider(c, '2026-09-17');
+  assert.equal(r.oublie, true);
+  assert.equal(r.urgent, true);
+});
+
+test('proposition reportée : attente jusqu\'à la nouvelle date, puis rappel', () => {
+  const c = {
+    ...base,
+    notesRelais: [
+      '[Relais] 2026-09-14 · proposé · RDV visio · brouillon r-1',
+      '[Relais] 2026-09-15 · reporté · RDV visio · au 2026-09-21',
+    ],
+  };
+  const r = decider(c, '2026-09-16');
+  assert.equal(r.action, 'Attente');
+  assert.equal(r.dateLimite, '2026-09-21');
+  assert.equal(decider(c, '2026-09-21').action, 'RDV visio');
+});
+
+test('créneau d\'appel passé sans suite : question', () => {
+  const c = {
+    ...base,
+    relances: [{ date: '2026-09-14', type: 'Mail', repondue: false }],
+    notesRelais: ['[Relais] 2026-09-24 · proposé · Appel · créneau 2026-09-25 evt-1'],
+  };
+  assert.equal(decider(c, '2026-09-25').question, undefined);
+  assert.equal(decider(c, '2026-09-28').question, true);
+});
+
+test('proposition devenue inutile : signalée à supprimer', () => {
+  const c = { ...base, prochainChallenge: '2027-03-01', notesRelais: ['[Relais] 2026-09-14 · proposé · RDV visio · brouillon r-1'] };
+  const r = decider(c, '2026-09-15');
+  assert.equal(r.action, 'Aucune');
+  assert.equal(r.obsolete.brouillon, 'r-1');
 });
 
 test('refus clair : urgent', () => {

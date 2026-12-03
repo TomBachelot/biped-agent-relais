@@ -54,12 +54,14 @@ function memeEchange(a, b) {
 }
 
 function bloc(r, a, aujourdhui, demo) {
-  const nom = demo ? code(r.id) : lien(a.nom ?? code(r.id), a.lien, demo);
+  const nom = nomClient(r.id, a, demo);
   const note = r.note == null ? 'pas encore de note' : `${a.provisoire ? 'provisoire ' : ''}${r.note}/10`;
   const lignes = [
     `${couleur(r.note)} *${nom}* · ${note} · J+${r.j}`,
     `Note${a.provisoire ? ' provisoire' : ''} : ${r.detail}`,
-    `→ ${texteAction(r, a, demo)} · ${r.pour} · ${quand(r.dateLimite, aujourdhui)}`,
+    r.question
+      ? `❓ Comment s'est passé ${r.action === 'Appel' ? 'l\'appel' : 'le rendez-vous'} prévu le ${jjmm(r.enCours.reporteAu ?? r.enCours.creneau)} ? Dis-le-moi ici, je prépare la suite.`
+      : `→ ${texteAction(r, a, demo)} · ${r.pour} · ${quand(r.dateLimite, aujourdhui)}`,
   ];
 
   const { dernierEchange: e, derniereReponse: rep, derniereRelance: rel, dernierRdv: rdv } = a;
@@ -77,24 +79,38 @@ function bloc(r, a, aujourdhui, demo) {
     const cr = rdv.compteRendu ? ` · ${lien('compte rendu', rdv.compteRendu, demo)}` : '';
     lignes.push(`Dernier RDV : ${jjmm(rdv.date)} · ${rdv.type}${cr}${rdv.resume ? ` : ${rdv.resume}` : ''}`);
   }
-  if (a.pret) {
+  if (a.pret && !r.question) {
     lignes.push(`Prêt : ${lien(a.pret.texte, a.pret.lien, demo)}${a.pret.complement ? ` ${a.pret.complement}` : ''}`);
+  }
+  if (r.enCours && !r.question) {
+    lignes.push(`⏳ Prêt depuis le ${jjmm(r.enCours.reporteAu ?? r.enCours.date)}, pas encore traité${r.oublie ? ' · Hugues, tu peux regarder ?' : ''}`);
   }
   return lignes.join('\n');
 }
 
+function nomClient(id, a, demo) {
+  return demo ? code(id) : lien(a.nom ?? code(id), a.lien, demo);
+}
+
 export function messageSlack(donnees, aujourdhui) {
   const { clients, aVerifier = [], sourcesNonLues = [], demo = false } = donnees;
-  const { jour } = passage(clients, aujourdhui);
-  if (!jour.length && !sourcesNonLues.length) return '';
-
+  const { jour, tous } = passage(clients, aujourdhui);
   const affichage = Object.fromEntries(clients.map((c) => [c.id, c.affichage ?? {}]));
+  const obsoletes = tous.filter((r) => r.obsolete);
+  if (!jour.length && !sourcesNonLues.length && !obsoletes.length) return '';
+
   const n = jour.length;
-  const parties = [`☀️ Relais · ${jourLong(aujourdhui)} · ${n} client${n > 1 ? 's' : ''} à voir`];
+  const compte = n ? `${n} client${n > 1 ? 's' : ''} à voir` : 'aucun client à voir';
+  const parties = [`☀️ Relais · ${jourLong(aujourdhui)} · ${compte}`];
   for (const s of sourcesNonLues) {
-    parties.push(`⚠️ Je n'ai pas pu lire ${s.source}. Pour réparer : ${s.reparation}. Notes provisoires, aucune relance fondée sur le silence.`);
+    const alerte = s.joursDeSuite >= 3 ? ` ${s.joursDeSuite}ᵉ jour de suite : Hugues, tu peux regarder ?` : '';
+    parties.push(`⚠️ Je n'ai pas pu lire ${s.source}. Pour réparer : ${s.reparation}. Notes provisoires, aucune relance fondée sur le silence.${alerte}`);
   }
   for (const r of jour) parties.push(bloc(r, affichage[r.id], aujourdhui, demo));
+  if (obsoletes.length) {
+    const liste = obsoletes.map((r) => `${nomClient(r.id, affichage[r.id], demo)} (${r.obsolete.creneau ? 'créneau' : 'brouillon'} ${r.obsolete.action} du ${jjmm(r.obsolete.date)})`).join(' · ');
+    parties.push(`🧹 Plus utile, tu peux supprimer : ${liste}`);
+  }
   if (aVerifier.length) {
     const liste = aVerifier.map((v) => `${demo ? code(v.id) : lien(v.nom, v.lien, demo)}, ${v.raison}`).join(' · ');
     parties.push(`🔎 À vérifier : ${liste}`);
