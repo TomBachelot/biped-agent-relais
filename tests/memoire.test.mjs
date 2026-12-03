@@ -14,6 +14,13 @@ test('note de créneau et de report', () => {
   assert.equal(lireNote('[Relais] 2026-12-03 · reporté · Appel · au 2026-12-10').au, '2026-12-10');
 });
 
+test('lien du brouillon et de l\'événement gardés dans la note', () => {
+  assert.equal(lireNote('[Relais] 2026-12-02 · proposé · Mail · brouillon r-1 https://mail.exemple/b/1').lien, 'https://mail.exemple/b/1');
+  const e = lireNote('[Relais] 2026-12-02 · proposé · Appel · créneau 2026-12-04 evt-1 https://agenda.exemple/e/1');
+  assert.equal(e.idAgenda, 'evt-1');
+  assert.equal(e.lien, 'https://agenda.exemple/e/1');
+});
+
 test('note libre ou d\'un autre format : ignorée', () => {
   assert.equal(lireNote('[Relais] Pierre : il revient en mai'), null);
   assert.equal(lireNote('Appel avec le client'), null);
