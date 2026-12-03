@@ -10,17 +10,11 @@ Chaque matin, Relais lit les échanges avec chaque client depuis son dernier cha
 
 **2. Brancher les connecteurs.** Dans **Paramètres › Connecteurs** : HubSpot, Notion, Gmail, Google Agenda, Google Drive et Slack. Chacun avec le compte qui voit les données : les messageries et agendas de Pierre et de Hugues, l'espace Notion de Biped.
 
-**3. Écrire « Installe Relais » dans Claude.** Relais vérifie chaque connecteur et les 4 champs Relais de HubSpot, crée le canal `#relais` (privé, Pierre et Hugues invités) et le Google Doc « Relais · style de Pierre ». Il répond par une liste ✅ / ❌ / ➡️, puis lance son premier passage : le premier message arrive dans `#relais`. On peut le refaire sans risque.
+**3. Créer le projet Claude « Relais ».** Projets › Nouveau projet, nom « Relais », instructions « Tu es Relais. Suis le skill relais. ». Dans ce projet, ouvrir une conversation « Relais » et l'épingler : c'est là que Pierre et Hugues parlent à Relais (« Pourquoi ce client est à 8 ? », « Réécris plus court », « Je l'ai eu, il revient en mai »).
 
-**4. Créer le projet et la tâche.** Les deux lignes ➡️ de la liste, à faire à la main :
-- **Projet Claude « Relais »**, consigne « Tu es Relais. Suis le skill relais. ». Pierre et Hugues y parlent à Relais : « Pourquoi ce client est à 8 ? », « Réécris plus court », « Je l'ai eu, il revient en mai ».
-- **Tâches programmées › Nouvelle tâche**, du lundi au vendredi à 8h15 (le message arrive vers 8h30), consigne :
+**4. Écrire « Installe Relais » dans cette conversation.** Relais vérifie chaque connecteur et les 4 champs Relais de HubSpot, crée le canal `#relais` (privé, Pierre et Hugues invités), le Google Doc « Relais · style de Pierre » et la tâche planifiée « Relais · passage du matin ». Il répond par une liste ✅ / ❌ / ➡️, puis lance son premier passage : le premier message arrive dans `#relais`. On peut le refaire sans risque.
 
-```
-Lance le passage du matin de Relais pour aujourd'hui, en suivant le skill relais (section 3).
-```
-
-La tâche tourne quand l'application Claude est ouverte sur un ordinateur allumé. S'il était éteint à 8h15, elle part au démarrage suivant. Les jours fériés, Relais ne fait rien. Le premier jour ouvré du mois, il ajoute le bilan mensuel.
+La tâche planifiée est le réveil de Relais : tous les jours à 8h15, elle lance le passage du matin, et le message arrive dans `#relais` vers 8h30. Elle tourne dans le cloud : l'ordinateur peut être éteint. Les week-ends et jours fériés, Relais ne fait rien. Le premier jour ouvré du mois, il ajoute le bilan mensuel. Si Relais ne peut pas créer la tâche lui-même, sa liste donne les réglages à recopier dans Tâches planifiées › Nouvelle tâche.
 
 Ensuite, Pierre et Hugues répondent à Relais dans le fil du client sur `#relais`. Le Google Doc « Relais · style de Pierre » se remplit tout seul quand Pierre modifie un brouillon avant de l'envoyer ; il peut aussi y écrire ses règles à la main.
 
