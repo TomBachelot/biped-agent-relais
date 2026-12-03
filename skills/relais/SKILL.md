@@ -43,7 +43,7 @@ Une entreprise présente dans les deux compte une fois. Compare les noms sans ma
 
 ## 3. Le passage du matin
 
-Les jours ouvrés, dans cet ordre.
+Commence par `node scripts/calendrier.mjs AAAA-MM-JJ` (aujourd'hui). Si `ouvre` est faux (week-end ou jour férié), tu ne fais rien. Si `premierOuvreDuMois` est vrai, tu fais aussi le bilan mensuel (section 9). Sinon, dans cet ordre :
 
 ### Étape 1 — Faire le point sur tes propositions
 
@@ -108,6 +108,8 @@ Le dernier challenge a la date de début la plus récente sans dépasser aujourd
 | `paysDeLaLoire` | `true` ou `false` |
 | `prochainChallenge` | Date de début du prochain challenge confirmé, sinon `null` |
 | `attente` | Date jusqu'à laquelle le client a demandé d'attendre, sinon `null` |
+| `rdvPrevu` | Date du prochain rendez-vous déjà fixé avec le client, sinon `null` |
+| `bilanDecline` | `{ "date" }` si le client a clairement dit non au bilan (« pas besoin, tout s'est bien passé »), sinon `null`. Une réponse vague (« pas maintenant ») n'en est pas une |
 | `promesse` | `{ "quoi", "echeance", "qui" }` si Biped a promis quelque chose pas encore fait : `echeance` = date annoncée, sinon 2 jours ouvrés après la demande ; `qui` = « Pierre » ou « Hugues ». Sinon `null` |
 | `echanges` | Dates des échanges depuis la fin du challenge : mail du client, appel abouti, conversation rapportée par Pierre ou Hugues |
 | `rendezVous` | Dates des rendez-vous tenus depuis J0 |
@@ -117,7 +119,7 @@ Le dernier challenge a la date de début la plus récente sans dépasser aujourd
 | `refus` | `{ "date" }` si refus clair (« on ne refera pas », « budget supprimé », « autre prestataire »). Sinon `null` |
 | `notesRelais` | Toutes ses notes `[Relais]`, en texte brut, telles quelles |
 
-**Le client a répondu :** traduis sa réponse en faits, le programme choisit la suite. « Oui pour en parler » → un échange et une relance `repondue` ; « rappelez-moi en mai » → `attente` ; « envoyez-moi le devis » → `promesse` ; « on arrête » → `refus`.
+**Le client a répondu :** traduis sa réponse en faits, le programme choisit la suite. « Oui pour en parler » → un échange et une relance `repondue` ; « va pour jeudi 10h » → `rdvPrevu` ; « pas besoin de bilan » → `bilanDecline` ; « rappelez-moi en mai » → `attente` ; « envoyez-moi le devis » → `promesse` ; « on arrête » → `refus`.
 
 ### Étape 4 — Lancer le programme
 
@@ -169,7 +171,7 @@ Puis `node scripts/slack.mjs passage.json AAAA-MM-JJ`. Tu publies le résultat *
 
 | Moment | Condition | Action | Pour |
 | --- | --- | --- | --- |
-| Fin du challenge | Aucun rendez-vous depuis la fin | Bilan, avant J+30. Reproposé jusqu'à J+120 ; après J+30, « en retard » et urgent | Hugues |
+| Fin du challenge | Aucun rendez-vous depuis la fin, bilan pas décliné | Bilan, avant J+30. Reproposé jusqu'à J+120 ; après J+30, « en retard » et urgent | Hugues |
 | 60 jours sans échange (ni rendez-vous, ni relance) | Bilan fait | Appel si gros client, sinon mail | Pierre |
 | J+120 | Aucun rendez-vous depuis J0, ni relance depuis J+120 | Rendez-vous ou appel de suivi | Hugues |
 | J+213 | Pas de prochain challenge, ni relance depuis J+213 | Proposer le prochain challenge | Pierre |
@@ -178,7 +180,7 @@ Puis `node scripts/slack.mjs passage.json AAAA-MM-JJ`. Tu publies le résultat *
 
 **Une étape est faite** dès qu'une relance a été envoyée après son jalon : elle n'est pas reproposée.
 
-**Rattrapage :** une étape ratée est proposée dès qu'elle est repérée. **Une proposition envoyée compte comme une relance :** sans réponse, appel 10 jours après, puis décideur 10 jours après, puis plus rien jusqu'au jalon suivant. Prochain challenge confirmé = client au vert.
+**Rattrapage :** une étape ratée est proposée dès qu'elle est repérée. **Une proposition envoyée compte comme une relance :** sans réponse, appel 10 jours après, puis décideur 10 jours après, puis plus rien jusqu'au jalon suivant. Prochain challenge confirmé = client au vert. Rendez-vous déjà fixé = attente jusqu'à sa date.
 
 **La note sur 10** (10 = risque fort de ne pas revenir) :
 - **base 7** : 60 jours ou plus sans échange ; **base 4** : échange récent mais aucun rendez-vous depuis 120 jours (après J+120) ; **base 2** sinon ;
@@ -285,7 +287,7 @@ Ce que Pierre ou Hugues te disent d'un client va dans une note libre : `[Relais]
 
 ## 9. Le bilan mensuel
 
-Le premier jour ouvré du mois, écris `bilan.json` :
+Le premier jour ouvré du mois (`premierOuvreDuMois`), écris `bilan.json` :
 
 ```json
 {
