@@ -60,24 +60,27 @@ Une entreprise présente dans les deux n'est comptée qu'une fois. Pour la recon
 | Donnée | Où la chercher |
 | --- | --- |
 | Entreprise, contacts | HubSpot (entreprises et contacts associés), Notion « 🏢 Entreprises » (`Contacts`, `mail entreprise`) |
-| Montant | HubSpot, transactions gagnées : `amount` (€ HT). Notion n'a pas de prix |
+| Montant | HubSpot, transactions gagnées : `amount` (€ HT). Sinon, pour un challenge inter, la colonne `Montant` de sa ligne dans le tableau « PIPE inter » de Notion |
 | Dates des challenges | Notion, base « 💁‍♂️ Prestations » : `Date` (début et fin). Voir plus bas comment trouver le bon challenge |
-| Mails reçus et envoyés | HubSpot (mails associés à l'entreprise ou à ses contacts) **et** Gmail (recherche par le domaine du client) |
+| Mails reçus et envoyés | HubSpot (mails associés à l'entreprise ou à ses contacts) **et** Gmail. Dans Gmail, cherche avec `from:` et `to:` sur les adresses des contacts : le domaine des adresses diffère souvent du domaine de la fiche HubSpot (fiche « entreprise.fr », adresses « @entreprise.com » ou « @entre-prise.fr ») |
 | Dernier échange | La date la plus récente entre HubSpot et Gmail. Ne te fie pas seulement à `notes_last_contacted` : des mails manquent dans HubSpot |
-| Appels, notes | HubSpot |
-| Rendez-vous | Agenda Google (Meet), invités du domaine du client, et réunions HubSpot |
+| Appels, notes | HubSpot. Ignore les notes automatiques des campagnes (« … from campaign … », « Lead paused », « Email opened », « LinkedIn message opened ») : ce ne sont pas des échanges |
+| Rendez-vous | Agendas Google de Pierre **et** de Hugues (invités du domaine du client), et réunions HubSpot |
 | Comptes rendus de rendez-vous | Les notes Gemini jointes au rendez-vous de l'agenda. Ne fouille pas tout le Drive |
 | Région | HubSpot `state`, sinon Notion `Département` (44, 49, 53, 72, 85 = Pays de la Loire) |
 | Style d'écriture de Pierre | Google Doc « Relais · style de Pierre » |
 | Réponses de Pierre et Hugues | Fil Slack de Relais |
 
-**Trouver la date du dernier challenge d'un client**, dans cet ordre :
-1. la transaction gagnée la plus récente a un `challenge_ok` (ex. « INTER 49 - 26 ») : prends la prestation Notion du même nom (« Challenge inter - 49 - 26 ») ;
-2. sinon, le nom de la transaction cite le challenge (ex. « … inter SEEPH … 26 ») : prends la prestation Notion qui correspond ;
-3. sinon, une prestation Notion porte le nom de l'entreprise (challenges intra, ex. « Challenge [entreprise] Octobre rose ») ;
-4. sinon, la date est **introuvable** : pas d'horloge pour ce client, note « provisoire », et tu le signales (« date du challenge introuvable »). Tu n'utilises jamais la date de signature à la place.
+**Trouver la date du dernier challenge d'un client.** Relève **tous** les challenges du client, dans les trois sources :
+1. **Challenges inter :** chaque prestation inter de Notion a un tableau « PIPE inter … » avec une ligne par entreprise inscrite (`Client`, `Avancement`, `Equipes`, `Montant`). Cherche le nom de l'entreprise dans Notion : une page dont le chemin contient « PIPE inter » est une inscription au challenge parent ;
+2. **Challenges intra :** une prestation Notion porte le nom de l'entreprise (ex. « Challenge [entreprise] Octobre rose ») ;
+3. **HubSpot :** chaque transaction gagnée dont le `challenge_ok` (ex. « INTER 49 - 26 ») ou le nom cite un challenge : prends la prestation Notion qui correspond (« Challenge inter - 49 - 26 »).
 
-Un challenge à venir trouvé de la même façon = `prochainChallenge`.
+Le **dernier challenge** est celui qui a la date de début la plus récente, sans dépasser aujourd'hui. Ne te fie pas à la date de signature des transactions : elle ne suit pas l'ordre des challenges. Un challenge qui commence après aujourd'hui, inscription confirmée, = `prochainChallenge`.
+
+Si aucune source ne donne de date, elle est **introuvable** : pas d'horloge pour ce client, note « provisoire », et tu le signales (« date du challenge introuvable »).
+
+Un challenge trouvé dans Notion mais absent des transactions HubSpot est une **fiche mal classée** : tu la cites dans le bilan mensuel.
 
 **Si une source est illisible** (connecteur absent, erreur, accès refusé) :
 - tu l'écris en tête de ton message : « ⚠️ Je n'ai pas pu lire [source]. Pour réparer : [action]. » ;
@@ -93,14 +96,15 @@ Pour chaque client, **J0 = date de début réelle de son dernier challenge**. Tu
 
 | Moment | Condition | Action prévue | Pour |
 | --- | --- | --- | --- |
-| Fin du challenge (date réelle de fin, sinon J+12) | Toujours | Rendez-vous bilan | Hugues |
-| J+30 | Aucun échange depuis la fin | Mail court de nouvelles | Pierre |
-| J+60 | Aucun échange | Appel si gros client, sinon mail | Pierre |
+| Fin du challenge (date réelle de fin, sinon J+12) | Aucun rendez-vous depuis la fin | Rendez-vous bilan, à faire avant J+30. Il reste proposé tant qu'il n'a pas eu lieu, jusqu'à J+120 ; après J+30, il est « en retard » et urgent | Hugues |
+| 60 jours sans aucun échange (depuis le dernier échange, rendez-vous ou relance) | Le bilan a eu lieu | Appel si gros client, sinon mail | Pierre |
 | J+120 (4 mois) | Aucun rendez-vous depuis J0 | Rendez-vous ou appel de suivi | Hugues |
 | J+213 (7 mois) | Pas de prochain challenge prévu | Proposer le prochain challenge (rendez-vous si gros client) | Pierre |
 | J+395 (13 mois) | Pas revenu | Reconquête | Pierre |
 
-Si un prochain challenge est déjà prévu (Notion ou transaction gagnée), le client est **au vert** : pas d'action, sauf le bilan.
+**Rattrapage :** une étape ratée est proposée dès qu'elle est repérée, sans attendre le jalon suivant. **Une proposition envoyée compte comme une relance** (proposition de bilan comprise) : sans réponse 10 jours après, appel ; encore 10 jours, décideur. Un client silencieux dès la fin du challenge est donc relancé à la fin, puis à +10 et +20 jours.
+
+Si un prochain challenge est déjà prévu (Notion ou transaction gagnée), le client est **au vert** : pas d'action.
 
 C'est le programme `scripts/decision.mjs` qui applique cette horloge (voir section 5).
 
@@ -126,9 +130,9 @@ C'est le programme `scripts/decision.mjs` qui applique cette horloge (voir secti
 | `refusParAction` | Nombre de propositions supprimées par Pierre ou Hugues, par action : `{ "Mail": 1 }` (lu dans les notes `[Relais]`) |
 | `echanges` | Dates des échanges : mail reçu du client (hors réponse automatique), appel abouti, note de Pierre ou Hugues qui rapporte une conversation |
 | `rendezVous` | Dates des rendez-vous tenus. Un rendez-vous compte aussi comme un échange |
-| `relances` | Relances envoyées par Biped : `{ "date": "AAAA-MM-JJ", "type": "Mail" ou "Appel" ou "Décideur", "repondue": true ou false }` |
+| `relances` | Relances et propositions envoyées par Biped, proposition de bilan comprise : `{ "date": "AAAA-MM-JJ", "type": "Mail" ou "Appel" ou "Décideur", "repondue": true ou false }` (une proposition de rendez-vous par mail = `"Mail"`) |
 | `indicesBaisse` | Indices datés de baisse d'intérêt : `{ "date": "AAAA-MM-JJ", "type": "..." }`. Types : réponses plus lentes qu'avant, réponses plus courtes, décideur remplacé par un autre interlocuteur, ton qui refroidit, sujets qui s'éloignent du challenge |
-| `signePositif` | `{ "date": "AAAA-MM-JJ" }` si le client parle d'un prochain challenge, d'un budget, d'une date ou recommande Biped ; sinon `null` |
+| `signePositif` | Le plus récent : `{ "date": "AAAA-MM-JJ", "raison": "..." }` si le client parle d'un prochain challenge, d'un budget, d'une date ou recommande Biped (`"raison"` : « parle du prochain challenge »…), ou si une transaction est ouverte pour son prochain challenge (`"raison"` : « vente 2027 ouverte ») ; sinon `null` |
 | `refus` | `{ "date": "AAAA-MM-JJ" }` si refus clair (« on ne refera pas », « budget supprimé », « on change de prestataire ») ; sinon `null` |
 
 **Étape 2 — Lancer le programme.** Écris la liste des clients dans `clients.json`, puis lance :
@@ -151,7 +155,8 @@ node scripts/decision.mjs clients.json AAAA-MM-JJ
 
 **Le `detail` est le calcul de la note**, toujours sous la même forme : la base et sa raison, puis chaque ajustement et sa raison, puis le total. Exemples :
 - `7 (aucun échange depuis 75 jours) + 1 (relance du 12/11 sans réponse) = 8`
-- `4 (échange, mais aucun rendez-vous depuis 120 jours) − 1 (signe positif le 20/11) = 3`
+- `4 (échange, mais aucun rendez-vous depuis 120 jours) − 1 (parle du prochain challenge le 20/11) = 3`
+- `2 (échange récent) − 1 (vente 2027 ouverte le 03/12) = 1`
 - `7 (…) + 1 (…) + 1 (…) + 1 (…) + 1 (…) = 11, plafonnée à 10`
 - `10 (refus clair le 01/11)`
 - `aucun échange pour l'instant, seuil des 60 jours dans 46 jours`
