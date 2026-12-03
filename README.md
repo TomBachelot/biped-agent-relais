@@ -17,11 +17,10 @@ Chaque matin, Relais lit les échanges avec chaque client depuis son dernier cha
 - consigne :
 
 ```
-Lance le passage du matin de Relais pour aujourd'hui, en suivant le skill relais, étapes 1 à 7.
-Si c'est le premier jour ouvré du mois, fais aussi le bilan mensuel (section 9).
+Lance le passage du matin de Relais pour aujourd'hui, en suivant le skill relais (section 3).
 ```
 
-La tâche tourne quand l'application Claude est ouverte sur un ordinateur allumé. S'il était éteint à 8h15, elle part au démarrage suivant.
+La tâche tourne quand l'application Claude est ouverte sur un ordinateur allumé. S'il était éteint à 8h15, elle part au démarrage suivant. Les jours fériés, Relais ne fait rien. Le premier jour ouvré du mois, il ajoute le bilan mensuel.
 
 **5. Parler à Relais.** Créer un projet Claude « Relais », avec la consigne « Tu es Relais. Suis le skill relais. ». Pierre et Hugues y posent leurs questions : « Pourquoi ce client est à 8 ? », « Réécris plus court », « Je l'ai eu, il revient en mai ».
 
@@ -43,7 +42,8 @@ La tâche tourne quand l'application Claude est ouverte sur un ordinateur allum�
 | `skills/relais/scripts/memoire.mjs` | La lecture des notes `[Relais]` : propositions en cours, refus |
 | `skills/relais/scripts/slack.mjs` | Le message Slack du matin |
 | `skills/relais/scripts/bilan.mjs` | Le bilan mensuel pour Hugues |
-| `tests/` | Les cas de test de chaque programme |
+| `skills/relais/scripts/calendrier.mjs` | Jours ouvrés et jours fériés |
+| `tests/` | Les cas de test de chaque programme, et une simulation de clients types sur 13 mois |
 | `.claude-plugin/` | La fiche du plugin |
 
 ## Tests
