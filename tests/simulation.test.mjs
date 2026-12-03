@@ -35,8 +35,20 @@ test('client silencieux : relancé avec escalade, puis fin du suivi', () => {
   sansDoublonDuJour(journal);
   assert.equal(journal[0].action, 'RDV visio');
   assert.equal(journal.filter((p) => p.action === 'Reconquête').length, 1);
-  assert.ok(journal.length <= 24, `${journal.length} propositions`);
+  assert.ok(journal.some((p) => p.jalon.startsWith('J+213')));
+  assert.ok(journal.length <= 12, `${journal.length} propositions`);
   assert.equal(fin.finSuivi, true);
+});
+
+test('client qui dit « pas maintenant » au bilan : reproposé une fois, 30 jours après', () => {
+  const { journal } = vivre((c, r, jour) => {
+    if (r.action === 'RDV visio') (c.bilanReporte ??= []).push(jour);
+    return true;
+  }, 120);
+  const bilans = journal.filter((p) => p.action === 'RDV visio');
+  assert.equal(bilans.length, 2);
+  assert.ok(Date.parse(bilans[1].jour) - Date.parse(bilans[0].jour) >= 30 * 86400000);
+  sansDoublonDuJour(journal);
 });
 
 test('client qui refuse : une reconquête, puis fin du suivi', () => {

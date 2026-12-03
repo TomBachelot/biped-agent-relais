@@ -148,6 +148,34 @@ test('escalade : mail sans réponse 10 jours → appel → décideur', () => {
 test('après le décideur sans réponse : rien jusqu\'au prochain jalon', () => {
   const c = { ...base, relances: [{ date: '2026-10-25', type: 'Décideur', repondue: false }] };
   assert.equal(decider(c, '2026-11-10').action, 'Aucune');
+  const r = decider(c, '2026-12-26');
+  assert.equal(r.action, 'Aucune');
+  assert.equal(r.revue, '2026-12-30');
+});
+
+test('J+213 : une relance en cours ne fait pas sauter la proposition du prochain challenge', () => {
+  const c = { ...base, rendezVous: ['2026-12-01'], relances: [{ date: '2027-03-25', type: 'Mail', repondue: false }] };
+  const r = decider(c, '2027-04-05');
+  assert.equal(r.action, 'Mail');
+  assert.match(r.jalon, /J\+213/);
+});
+
+test('« pas maintenant » au bilan : attente 30 jours, reproposé une fois', () => {
+  const c = { ...base, relances: [{ date: '2026-09-14', type: 'Mail', repondue: true }], echanges: ['2026-09-16'], bilanReporte: ['2026-09-16'] };
+  const r = decider(c, '2026-09-20');
+  assert.equal(r.action, 'Attente');
+  assert.equal(r.dateLimite, '2026-10-16');
+  assert.equal(decider(c, '2026-10-16').action, 'RDV visio');
+  const deux = { ...c, echanges: ['2026-09-16', '2026-10-16'], bilanReporte: ['2026-09-16', '2026-10-16'] };
+  assert.equal(decider(deux, '2026-10-20').action, 'Aucune');
+});
+
+test('« pas maintenant » qui dépasse J+120 : le rendez-vous de suivi prend le relais', () => {
+  const c = { ...base, echanges: ['2026-12-15'], bilanReporte: ['2026-12-15'] };
+  assert.equal(decider(c, '2026-12-30').action, 'Attente');
+  const r = decider(c, '2027-01-14');
+  assert.equal(r.action, 'Appel');
+  assert.match(r.jalon, /J\+120/);
 });
 
 const refus = (action, n) => Array.from({ length: n }, (_, i) => `[Relais] 2026-09-1${i} · refusé · ${action}`);
