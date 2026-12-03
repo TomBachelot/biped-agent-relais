@@ -1,0 +1,8 @@
+{
+  "name": "relais",
+  "description": "Relais, l'agent de fidélisation de Biped. Entre deux challenges, Relais garde le lien.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Tom Bachelot"
+  }
+}

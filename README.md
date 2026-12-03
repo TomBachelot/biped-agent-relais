@@ -1,22 +1,24 @@
-# biped-agent
+# Relais
 
-Squelette Next.js qui vérifie la connexion à Supabase.
+L'agent de fidélisation de Biped. Entre deux challenges, Relais garde le lien.
 
-## Lancer en local
+Chaque matin, Relais lit les échanges avec chaque client depuis son dernier challenge, calcule une note de risque sur 10 et prépare la bonne action dans les outils de Biped : un brouillon de mail, un créneau d'appel, une proposition de rendez-vous. Pierre et Hugues valident par un geste : envoyer, appeler, supprimer, déplacer. Rien ne part sans eux.
 
-```bash
-npm install
-cp .env.example .env.local
-npm run dev
-```
+## Installer Relais dans Claude
 
-Puis ouvrir http://localhost:3000.
+1. Dans Claude, ouvrir **Personnaliser › Plugins**.
+2. Ajouter la marketplace `TomBachelot/biped-agent-relais`.
+3. Installer le plugin **relais**.
 
-## Variables d'environnement
+## Contenu
 
-| Variable | Valeur |
+| Fichier | Rôle |
 | --- | --- |
-| `NEXT_PUBLIC_SUPABASE_URL` | URL du projet Supabase |
-| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Clé publishable du projet Supabase |
+| `skills/relais/SKILL.md` | Les instructions de Relais |
+| `skills/relais/scripts/note.mjs` | Le calcul de la note de risque |
+| `tests/note.test.mjs` | Les cas de test de la note |
+| `.claude-plugin/` | La fiche du plugin et de la marketplace |
 
-Ces variables sont lues au build : après les avoir ajoutées ou modifiées sur Vercel, redéployer.
+## Tests
+
+Les tests se lancent tout seuls sur GitHub à chaque changement. En local : `node --test tests/note.test.mjs`.
