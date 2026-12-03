@@ -227,14 +227,14 @@ Dernière réponse : 19/09 · [mail] de Contact (office manager) : « on en repa
 Dernière relance : 12/11 · [mail] de Hugues · sans réponse
 Dernier RDV : 15/04 · bilan en visio · [compte rendu] : veulent ouvrir le challenge à 2 autres sites
 Prêt : [créneau jeudi 10h-10h15] dans ton agenda, fiche d'appel dans la description
-⏳ Prêt depuis le 01/12, pas encore traité · Hugues, tu peux regarder ?
+⏳ [Prêt] depuis le 01/12, pas encore traité · Hugues, tu peux regarder ?
 
-🧹 Plus utile, tu peux supprimer : [Entreprise] (brouillon Mail du 01/12)
+🧹 Plus utile, tu peux supprimer : [Entreprise] ([brouillon Mail] du 01/12)
 
 🔎 À vérifier : [Entreprise], date du challenge introuvable
 ```
 
-Quand un créneau d'appel est passé sans nouvelle, la ligne `→` devient « ❓ Comment s'est passé l'appel prévu le 02/12 ? ». Couleurs : 🔴 8-10, 🟠 5-7, 🟢 0-4, ⚪ pas de note. Une ligne sans information n'apparaît pas.
+Quand un créneau d'appel est passé sans nouvelle, la ligne `→` devient « ❓ Comment s'est passé [l'appel] prévu le 02/12 ? ». Couleurs : 🔴 8-10, 🟠 5-7, 🟢 0-4, ⚪ pas de note. Une ligne sans information n'apparaît pas.
 
 **L'objet `affichage`** (un champ inconnu, tu ne le mets pas) :
 
@@ -263,12 +263,12 @@ Ta mémoire est dans les notes HubSpot de la fiche entreprise. Une note par év�
 
 | Événement | Précisions |
 | --- | --- |
-| `proposé` | `brouillon <id>` ou `créneau <AAAA-MM-JJ> <id>`, puis `texte : <le texte du brouillon>` |
+| `proposé` | `brouillon <id> <lien>` ou `créneau <AAAA-MM-JJ> <id> <lien>`, puis `texte : <le texte du brouillon>`. Le lien est l'adresse du brouillon ou de l'événement : le programme le remet dans les lignes ⏳, ❓ et 🧹 |
 | `envoyé`, `modifié`, `fait`, `refusé`, `obsolète`, `réponse` | aucune |
 | `reporté` | `au AAAA-MM-JJ` |
 
 `action` est l'une des 9 valeurs de `prochaine_action_agent`. Exemples :
-- `[Relais] 2026-12-02 · proposé · Appel · créneau 2026-12-04 abc123`
+- `[Relais] 2026-12-02 · proposé · Appel · créneau 2026-12-04 abc123 https://calendar.google.com/…`
 - `[Relais] 2026-12-03 · reporté · Appel · au 2026-12-10`
 
 Ce que Pierre ou Hugues te disent d'un client va dans une note libre : `[Relais] Pierre : il revient en mai`. Le programme l'ignore, mais tu en tires les faits.
