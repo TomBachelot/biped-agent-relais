@@ -6,7 +6,7 @@ Chaque matin, Relais lit les échanges avec chaque client depuis son dernier cha
 
 ## Mettre Relais en route chez Biped
 
-**1. Installer le plugin.** Dans Claude, **Personnaliser › Plugins › Importer** le fichier `relais-plugin.zip`. Pour une nouvelle version, réimporter le nouveau zip.
+**1. Installer le plugin.** [Télécharger la dernière version](https://github.com/TomBachelot/biped-agent-relais/releases/latest/download/relais-plugin.zip) (`relais-plugin.zip`), puis dans Claude, **Personnaliser › Plugins › Importer** ce fichier. Pour une nouvelle version, réimporter le nouveau zip depuis le même lien.
 
 **2. Brancher les connecteurs.** Dans **Paramètres › Connecteurs** : HubSpot, Notion, Gmail, Google Agenda, Google Drive et Slack. Chacun avec le compte qui voit les données : les messageries et agendas de Pierre et de Hugues, l'espace Notion de Biped.
 
