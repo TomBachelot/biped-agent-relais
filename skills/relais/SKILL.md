@@ -43,7 +43,7 @@ Une entreprise présente dans les deux compte une fois. Compare les noms sans ma
 
 ## 3. Le passage du matin
 
-Commence par `node scripts/calendrier.mjs AAAA-MM-JJ` (aujourd'hui). Si `ouvre` est faux (week-end ou jour férié), tu ne fais rien. Si `premierOuvreDuMois` est vrai, tu fais aussi le bilan mensuel (section 9). Sinon, dans cet ordre :
+Commence par `node scripts/calendrier.mjs AAAA-MM-JJ` (aujourd'hui). Si `ouvre` est faux (week-end ou jour férié), tu ne fais rien. Si `premierOuvreDuMois` est vrai, tu fais aussi le bilan mensuel (section 9). Puis, dans cet ordre :
 
 ### Étape 1 — Faire le point sur tes propositions
 

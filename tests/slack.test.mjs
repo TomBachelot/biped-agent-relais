@@ -57,6 +57,18 @@ test('mode démo : codes à la place des noms, aucun lien', () => {
   assert.ok(!m.includes('http'));
 });
 
+test('mode démo : français correct avec « le contact »', () => {
+  const appel = messageSlack({ clients: [client], demo: true }, aujourdhui);
+  assert.ok(appel.includes('mail du contact DRH : « on en reparle à la rentrée »'));
+  const petit = { ...client, debut: '2026-07-01', fin: '2026-07-12', montant: 500, rendezVous: ['2026-07-20'], echanges: ['2026-07-20'], relances: [] };
+  assert.ok(messageSlack({ clients: [petit], demo: true }, aujourdhui).includes('→ Mail au contact DRH · Pierre'));
+  const decideur = { ...client, relances: [{ date: '2026-11-02', type: 'Mail', repondue: false }, { date: '2026-11-12', type: 'Appel', repondue: false }] };
+  assert.ok(messageSlack({ clients: [decideur], demo: true }, aujourdhui).includes('→ Contacter le décideur (DRH) · Pierre'));
+  for (const m of [appel, messageSlack({ clients: [petit, decideur], demo: true }, aujourdhui)]) {
+    assert.ok(!/ de le | à le |décideur le /.test(m), m);
+  }
+});
+
 test('code démo stable : 4 derniers caractères de l\'identifiant', () => {
   assert.equal(code(53416550918), 'Client 0918');
   assert.equal(code('53416550918'), 'Client 0918');

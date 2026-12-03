@@ -22,6 +22,14 @@ function personne(p, demo) {
   return `${lien(p.nom, p.lien, demo)}${p.role ? ` (${p.role})` : ''}`;
 }
 
+function de(texte) {
+  return texte.startsWith('le ') ? `du ${texte.slice(3)}` : `de ${texte}`;
+}
+
+function aQui(texte) {
+  return texte.startsWith('le ') ? `au ${texte.slice(3)}` : `à ${texte}`;
+}
+
 function couleur(note) {
   if (note == null) return '⚪';
   if (note >= 8) return '🔴';
@@ -30,14 +38,17 @@ function couleur(note) {
 }
 
 function texteAction(r, a, demo) {
-  const avec = a.contact ? ` ${personne(a.contact, demo)}` : '';
+  const qui = a.contact ? personne(a.contact, demo) : '';
+  const avec = qui ? ` ${qui}` : '';
   const bilan = r.jalon.startsWith('fin du challenge');
   switch (r.action) {
-    case 'Mail': return `Mail à${avec || ' l\'interlocuteur'}`;
-    case 'Appel': return `Appeler${avec || ' l\'interlocuteur'}`;
+    case 'Mail': return `Mail ${aQui(qui || 'l\'interlocuteur')}`;
+    case 'Appel': return `Appeler ${qui || 'l\'interlocuteur'}`;
     case 'RDV physique': return `RDV ${bilan ? 'bilan ' : ''}sur place${avec ? ` avec${avec}` : ''}`;
     case 'RDV visio': return `RDV ${bilan ? 'bilan ' : ''}visio${avec ? ` avec${avec}` : ''}`;
-    case 'Décideur': return `Contacter le décideur${avec}`;
+    case 'Décideur':
+      if (demo && a.contact?.role) return `Contacter le décideur (${a.contact.role})`;
+      return `Contacter le décideur${avec}`;
     case 'Promesse': return `Tenir la promesse : ${r.jalon.replace('promesse non tenue : ', '')}`;
     case 'Reconquête': return `Reconquête${avec ? ` avec${avec}` : ''}`;
     default: return r.action;
@@ -68,13 +79,13 @@ function bloc(r, a, aujourdhui, demo) {
   const { dernierEchange: e, derniereReponse: rep, derniereRelance: rel, dernierRdv: rdv } = a;
   const canal = (x) => lien(x.canal, x.lien, demo);
   if (e && !memeEchange(e, rep) && !(rdv && e.date === rdv.date)) {
-    lignes.push(`Dernier échange : ${jjmm(e.date)} · ${canal(e)} de ${personne(e.qui, demo)}`);
+    lignes.push(`Dernier échange : ${jjmm(e.date)} · ${canal(e)} ${de(personne(e.qui, demo))}`);
   }
   if (rep) {
-    lignes.push(`Dernière réponse : ${jjmm(rep.date)} · ${canal(rep)} de ${personne(rep.qui, demo)}${rep.citation ? ` : « ${rep.citation} »` : ''}`);
+    lignes.push(`Dernière réponse : ${jjmm(rep.date)} · ${canal(rep)} ${de(personne(rep.qui, demo))}${rep.citation ? ` : « ${rep.citation} »` : ''}`);
   }
   if (rel) {
-    lignes.push(`Dernière relance : ${jjmm(rel.date)} · ${canal(rel)} de ${personne(rel.qui, demo)} · sans réponse`);
+    lignes.push(`Dernière relance : ${jjmm(rel.date)} · ${canal(rel)} ${de(personne(rel.qui, demo))} · sans réponse`);
   }
   if (rdv) {
     const cr = rdv.compteRendu ? ` · ${lien('compte rendu', rdv.compteRendu, demo)}` : '';
