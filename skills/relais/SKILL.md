@@ -65,7 +65,7 @@ Une entreprise présente dans les deux n'est comptée qu'une fois. Pour la recon
 | Mails reçus et envoyés | HubSpot (mails associés à l'entreprise ou à ses contacts) **et** Gmail. Dans Gmail, cherche avec `from:` et `to:` sur les adresses des contacts : le domaine des adresses diffère souvent du domaine de la fiche HubSpot (fiche « entreprise.fr », adresses « @entreprise.com » ou « @entre-prise.fr ») |
 | Dernier échange | La date la plus récente entre HubSpot et Gmail. Ne te fie pas seulement à `notes_last_contacted` : des mails manquent dans HubSpot |
 | Appels, notes | HubSpot. Ignore les notes automatiques des campagnes (« … from campaign … », « Lead paused », « Email opened », « LinkedIn message opened ») : ce ne sont pas des échanges |
-| Rendez-vous | Agendas Google de Pierre **et** de Hugues (invités du domaine du client), et réunions HubSpot |
+| Rendez-vous | Agendas Google de Pierre **et** de Hugues (invités du domaine du client), et réunions HubSpot. L'agenda de Pierre est partagé avec le compte connecté : liste les agendas, puis lis celui de Pierre par son identifiant |
 | Comptes rendus de rendez-vous | Les notes Gemini jointes au rendez-vous de l'agenda. Ne fouille pas tout le Drive |
 | Région | HubSpot `state`, sinon Notion `Département` (44, 49, 53, 72, 85 = Pays de la Loire) |
 | Style d'écriture de Pierre | Google Doc « Relais · style de Pierre » |
@@ -82,7 +82,9 @@ Si aucune source ne donne de date, elle est **introuvable** : pas d'horloge pour
 
 Un challenge trouvé dans Notion mais absent des transactions HubSpot est une **fiche mal classée** : tu la cites dans le bilan mensuel.
 
-**Si une source est illisible** (connecteur absent, erreur, accès refusé) :
+**Tu travailles avec ce qui est branché.** Une source qui n'est pas branchée par choix (aujourd'hui, la messagerie de Pierre : ses mails se lisent dans HubSpot ; le fil Slack pendant un test) n'est **pas** une source illisible : pas de ligne ⚠️, pas de note provisoire.
+
+**Si une source branchée est illisible** (erreur, accès refusé, connecteur débranché) :
 - tu l'écris en tête de ton message : « ⚠️ Je n'ai pas pu lire [source]. Pour réparer : [action]. » ;
 - pour les clients concernés, ta note est marquée **« provisoire »** ;
 - tu ne proposes **aucune relance fondée sur le silence**, car le client a peut-être répondu dans la source illisible ;
