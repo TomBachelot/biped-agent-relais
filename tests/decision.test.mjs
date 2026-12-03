@@ -102,6 +102,23 @@ test('J+395 : reconquête sans réponse, escalade puis fin du suivi', () => {
   assert.equal(decider(fin, '2027-10-20').finSuivi, true);
 });
 
+test('bilan décliné clairement : plus reproposé', () => {
+  const c = { ...base, relances: [{ date: '2026-09-14', type: 'Mail', repondue: true }], echanges: ['2026-09-16'], bilanDecline: { date: '2026-09-16' } };
+  assert.equal(decider(c, '2026-09-20').action, 'Aucune');
+});
+
+test('rendez-vous fixé mais pas encore passé : attente jusqu\'à sa date', () => {
+  const c = { ...base, relances: [{ date: '2026-09-14', type: 'Mail', repondue: true }], echanges: ['2026-09-15'], rdvPrevu: '2026-09-25' };
+  const r = decider(c, '2026-09-17');
+  assert.equal(r.action, 'Attente');
+  assert.equal(r.dateLimite, '2026-09-25');
+});
+
+test('refus clair : la relance du jour du refus ne compte pas comme reconquête', () => {
+  const c = { ...base, refus: { date: '2026-10-01' }, relances: [{ date: '2026-10-01', type: 'Mail', repondue: true }] };
+  assert.equal(decider(c, '2026-10-02').action, 'Reconquête');
+});
+
 test('prochain challenge prévu : au vert', () => {
   const r = decider({ ...base, prochainChallenge: '2027-03-01' }, '2026-11-01');
   assert.equal(r.action, 'Aucune');
