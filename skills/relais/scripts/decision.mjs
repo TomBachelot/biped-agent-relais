@@ -1,0 +1,118 @@
+import { readFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+import { noter, DELAI_RELANCE } from './note.mjs';
+
+const JOUR = 86400000;
+
+export const GROS_CLIENT = 1000;
+export const PRIX_PLANCHER = 180;
+export const MAX_PAR_JOUR = 5;
+export const MAX_REFUS = 3;
+export const DUREE_CHALLENGE = 12;
+
+const temps = (d) => Date.parse(`${d}T00:00:00Z`);
+const ecart = (de, a) => Math.round((temps(a) - temps(de)) / JOUR);
+const plus = (d, n) => new Date(temps(d) + n * JOUR).toISOString().slice(0, 10);
+
+const ESCALADE = ['Mail', 'Appel', 'Décideur'];
+
+export function estGros(client) {
+  if (client.montant != null) return client.montant >= GROS_CLIENT;
+  return (client.montant12mois ?? 0) >= GROS_CLIENT;
+}
+
+function rdv(client) {
+  return estGros(client) && client.paysDeLaLoire ? 'RDV physique' : 'RDV visio';
+}
+
+function brute(client, aujourdhui) {
+  const { debut, echanges = [], rendezVous = [], relances = [] } = client;
+  const fin = client.fin ?? plus(debut, DUREE_CHALLENGE);
+  const j = ecart(debut, aujourdhui);
+  const gros = estGros(client);
+  const contacts = [...echanges, ...rendezVous].filter((d) => d <= aujourdhui);
+
+  if (client.refus) {
+    return { action: 'Reconquête', pour: 'Pierre', dateLimite: aujourdhui, jalon: 'refus clair' };
+  }
+  if (client.prochainChallenge) {
+    return { action: 'Aucune', pour: null, dateLimite: null, jalon: `prochain challenge le ${client.prochainChallenge}` };
+  }
+  if (client.attente && client.attente > aujourdhui) {
+    return { action: 'Attente', pour: null, dateLimite: client.attente, jalon: 'le client a demandé d\'attendre' };
+  }
+  if (client.promesse) {
+    return { action: 'Promesse', pour: 'Pierre', dateLimite: aujourdhui, jalon: `promesse non tenue : ${client.promesse.quoi}` };
+  }
+
+  const derniere = [...relances].filter((r) => r.date <= aujourdhui).sort((a, b) => a.date.localeCompare(b.date)).at(-1);
+  if (derniere && !derniere.repondue) {
+    const age = ecart(derniere.date, aujourdhui);
+    if (age < DELAI_RELANCE) {
+      return { action: 'Attente', pour: null, dateLimite: plus(derniere.date, DELAI_RELANCE), jalon: `réponse attendue à la relance du ${derniere.date}` };
+    }
+    const type = derniere.type ?? 'Mail';
+    const suivante = ESCALADE[ESCALADE.indexOf(type) + 1];
+    if (suivante) {
+      return { action: suivante, pour: 'Pierre', dateLimite: aujourdhui, jalon: `${type} sans réponse depuis ${age} jours` };
+    }
+  }
+
+  const faitDepuis = (d) => relances.some((r) => r.date >= d) || contacts.some((c) => c >= d);
+
+  if (j >= 395) {
+    return { action: 'Reconquête', pour: 'Pierre', dateLimite: plus(debut, 395), jalon: 'J+395 · pas revenu' };
+  }
+  if (j >= 213 && !relances.some((r) => r.date >= plus(debut, 213))) {
+    return { action: gros ? rdv(client) : 'Mail', pour: 'Pierre', dateLimite: plus(debut, 213), jalon: 'J+213 · proposer le prochain challenge' };
+  }
+  if (j >= 120 && !rendezVous.some((d) => d >= debut && d <= aujourdhui)) {
+    return { action: gros ? rdv(client) : 'Appel', pour: 'Hugues', dateLimite: plus(debut, 120), jalon: 'J+120 · aucun rendez-vous depuis le challenge' };
+  }
+  if (j >= 60 && !faitDepuis(fin)) {
+    return { action: gros ? 'Appel' : 'Mail', pour: 'Pierre', dateLimite: plus(debut, 60), jalon: 'J+60 · aucun échange depuis la fin du challenge' };
+  }
+  if (j >= 30 && !faitDepuis(fin)) {
+    return { action: 'Mail', pour: 'Pierre', dateLimite: plus(debut, 30), jalon: 'J+30 · aucun échange depuis la fin du challenge' };
+  }
+  if (j < 30 && aujourdhui >= fin && !rendezVous.some((d) => d >= fin && d <= aujourdhui)) {
+    return { action: gros && client.paysDeLaLoire ? 'RDV physique' : 'RDV visio', pour: 'Hugues', dateLimite: plus(debut, 30), jalon: 'fin du challenge · bilan à faire' };
+  }
+
+  const prochain = [30, 60, 120, 213, 395].find((n) => n > j);
+  return { action: 'Aucune', pour: null, dateLimite: null, jalon: prochain ? `prochain jalon J+${prochain} le ${plus(debut, prochain)}` : 'aucun jalon' };
+}
+
+export function decider(client, aujourdhui, note = noter(client, aujourdhui).note) {
+  let choix = brute(client, aujourdhui);
+  const refuses = client.refusParAction ?? {};
+  if ((refuses[choix.action] ?? 0) >= MAX_REFUS) {
+    const suivante = ESCALADE.slice(ESCALADE.indexOf(choix.action) + 1).find((a) => (refuses[a] ?? 0) < MAX_REFUS);
+    choix = suivante && ESCALADE.includes(choix.action)
+      ? { ...choix, action: suivante, jalon: `${choix.jalon} · ${choix.action} refusé ${MAX_REFUS} fois` }
+      : { action: 'Aucune', pour: 'Hugues', dateLimite: null, jalon: `${choix.action} refusé ${MAX_REFUS} fois : à voir avec Hugues` };
+  }
+
+  const aFaire = !['Aucune', 'Attente'].includes(choix.action);
+  const urgent = aFaire && (Boolean(client.refus) || (note ?? 0) >= 8 || choix.dateLimite <= aujourdhui);
+  const montant = client.montant ?? client.montant12mois ?? PRIX_PLANCHER;
+  return { ...choix, gros: estGros(client), aFaire, urgent, priorite: (note ?? 0) * montant };
+}
+
+export function passage(clients, aujourdhui) {
+  const tous = clients.map((c) => {
+    const n = noter(c, aujourdhui);
+    return { id: c.id, ...n, ...decider(c, aujourdhui, n.note) };
+  });
+  const jour = tous
+    .filter((r) => r.aFaire)
+    .sort((a, b) => Number(b.urgent) - Number(a.urgent) || b.priorite - a.priorite)
+    .slice(0, MAX_PAR_JOUR);
+  return { jour, tous };
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const [fichier, aujourdhui = new Date().toISOString().slice(0, 10)] = process.argv.slice(2);
+  const clients = JSON.parse(readFileSync(fichier, 'utf8'));
+  console.log(JSON.stringify(passage(clients, aujourdhui), null, 2));
+}
