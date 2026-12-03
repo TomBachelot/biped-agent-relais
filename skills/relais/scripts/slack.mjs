@@ -93,11 +93,11 @@ function nomClient(id, a, demo) {
 }
 
 export function messageSlack(donnees, aujourdhui) {
-  const { clients, aVerifier = [], sourcesNonLues = [], demo = false } = donnees;
+  const { clients, aVerifier = [], sourcesNonLues = [], nonLus = 0, demo = false } = donnees;
   const { jour, tous } = passage(clients, aujourdhui);
   const affichage = Object.fromEntries(clients.map((c) => [c.id, c.affichage ?? {}]));
   const obsoletes = tous.filter((r) => r.obsolete);
-  if (!jour.length && !sourcesNonLues.length && !obsoletes.length) return '';
+  if (!jour.length && !sourcesNonLues.length && !obsoletes.length && !nonLus) return '';
 
   const n = jour.length;
   const compte = n ? `${n} client${n > 1 ? 's' : ''} à voir` : 'aucun client à voir';
@@ -110,6 +110,9 @@ export function messageSlack(donnees, aujourdhui) {
   if (obsoletes.length) {
     const liste = obsoletes.map((r) => `${nomClient(r.id, affichage[r.id], demo)} (${lien(`${r.obsolete.creneau ? 'créneau' : 'brouillon'} ${r.obsolete.action}`, r.obsolete.lien, demo)} du ${jjmm(r.obsolete.date)})`).join(' · ');
     parties.push(`🧹 Plus utile, tu peux supprimer : ${liste}`);
+  }
+  if (nonLus) {
+    parties.push(`📚 ${nonLus} client${nonLus > 1 ? 's' : ''} pas encore lu${nonLus > 1 ? 's' : ''} : je continue au prochain passage.`);
   }
   if (aVerifier.length) {
     const liste = aVerifier.map((v) => `${demo ? code(v.id) : lien(v.nom, v.lien, demo)}, ${v.raison}`).join(' · ');
