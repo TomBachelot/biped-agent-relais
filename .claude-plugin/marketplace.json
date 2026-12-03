@@ -1,0 +1,13 @@
+{
+  "name": "biped-agent-relais",
+  "owner": {
+    "name": "Tom Bachelot"
+  },
+  "plugins": [
+    {
+      "name": "relais",
+      "source": "./",
+      "description": "Relais, l'agent de fidélisation de Biped. Entre deux challenges, Relais garde le lien."
+    }
+  ]
+}
