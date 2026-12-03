@@ -127,6 +127,14 @@ test('mode démo : aucun lien dans les lignes ⏳ et 🧹', () => {
   assert.ok(!m.includes('http'));
 });
 
+test('clients pas encore lus : ligne 📚, même un jour calme', () => {
+  const vert = { ...client, prochainChallenge: '2027-01-10' };
+  assert.equal(
+    messageSlack({ clients: [vert], nonLus: 40 }, aujourdhui),
+    '☀️ Relais · jeudi 3 décembre · aucun client à voir\n\n📚 40 clients pas encore lus : je continue au prochain passage.',
+  );
+});
+
 test('source illisible 3 jours de suite : Hugues prévenu', () => {
   const s = { source: 'Gmail', reparation: 'reconnecter Gmail dans Claude', joursDeSuite: 3 };
   const m = messageSlack({ clients: [client], sourcesNonLues: [s] }, aujourdhui);

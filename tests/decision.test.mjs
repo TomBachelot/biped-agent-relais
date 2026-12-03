@@ -74,6 +74,34 @@ test('J+395 : reconquête', () => {
   assert.equal(decider(c, '2027-10-01').action, 'Reconquête');
 });
 
+test('J+120 : appel de suivi fait, plus reproposé', () => {
+  const c = { ...base, echanges: ['2026-12-20'], relances: [{ date: '2027-01-02', type: 'Appel', repondue: true }] };
+  assert.equal(decider(c, '2027-01-05').action, 'Aucune');
+});
+
+test('refus clair : reconquête une fois, puis fin du suivi', () => {
+  const c = { ...base, refus: { date: '2026-10-01' }, relances: [{ date: '2026-10-03', type: 'Appel', repondue: true }] };
+  const r = decider(c, '2026-10-10');
+  assert.equal(r.action, 'Aucune');
+  assert.equal(r.finSuivi, true);
+  assert.equal(r.aFaire, false);
+});
+
+test('J+395 : reconquête faite, puis fin du suivi', () => {
+  const c = { ...base, relances: [{ date: '2027-10-01', type: 'Mail', repondue: true }] };
+  const r = decider(c, '2027-10-20');
+  assert.equal(r.action, 'Aucune');
+  assert.equal(r.finSuivi, true);
+  assert.equal(r.revue, null);
+});
+
+test('J+395 : reconquête sans réponse, escalade puis fin du suivi', () => {
+  const c = { ...base, relances: [{ date: '2027-10-01', type: 'Mail', repondue: false }] };
+  assert.equal(decider(c, '2027-10-12').action, 'Appel');
+  const fin = { ...base, relances: [{ date: '2027-10-01', type: 'Décideur', repondue: false }] };
+  assert.equal(decider(fin, '2027-10-20').finSuivi, true);
+});
+
 test('prochain challenge prévu : au vert', () => {
   const r = decider({ ...base, prochainChallenge: '2027-03-01' }, '2026-11-01');
   assert.equal(r.action, 'Aucune');

@@ -28,14 +28,20 @@ function rdv(client) {
   return estGros(client) && client.paysDeLaLoire ? 'RDV physique' : 'RDV visio';
 }
 
+function finSuivi(raison) {
+  return { action: 'Aucune', pour: null, dateLimite: null, revue: null, jalon: `fin du suivi : ${raison}`, finSuivi: true };
+}
+
 function brute(client, aujourdhui) {
   const { debut, echanges = [], rendezVous = [], relances = [] } = client;
   const fin = client.fin ?? plus(debut, DUREE_CHALLENGE);
   const j = ecart(debut, aujourdhui);
   const gros = estGros(client);
   const contacts = [...echanges, ...rendezVous].filter((d) => d <= aujourdhui);
+  const relanceDepuis = (date) => relances.some((r) => r.date >= date && r.date <= aujourdhui);
 
   if (client.refus) {
+    if (relanceDepuis(client.refus.date)) return finSuivi('reconquête faite après le refus');
     return { action: 'Reconquête', pour: 'Pierre', dateLimite: aujourdhui, jalon: 'refus clair' };
   }
   if (client.prochainChallenge) {
@@ -67,12 +73,13 @@ function brute(client, aujourdhui) {
   const dernierContact = [...contacts, ...relances.map((r) => r.date).filter((d) => d <= aujourdhui)].sort().at(-1) ?? fin;
 
   if (j >= 395) {
+    if (relanceDepuis(plus(debut, 395))) return finSuivi('reconquête faite à J+395');
     return { action: 'Reconquête', pour: 'Pierre', dateLimite: plus(debut, 395), jalon: 'J+395 · pas revenu' };
   }
-  if (j >= 213 && !relances.some((r) => r.date >= plus(debut, 213))) {
+  if (j >= 213 && !relanceDepuis(plus(debut, 213))) {
     return { action: gros ? rdv(client) : 'Mail', pour: 'Pierre', dateLimite: plus(debut, 213), jalon: 'J+213 · proposer le prochain challenge' };
   }
-  if (j >= 120 && !rendezVous.some((d) => d >= debut && d <= aujourdhui)) {
+  if (j >= 120 && !rendezVous.some((d) => d >= debut && d <= aujourdhui) && !relanceDepuis(plus(debut, 120))) {
     return { action: gros ? rdv(client) : 'Appel', pour: 'Hugues', dateLimite: plus(debut, 120), jalon: 'J+120 · aucun rendez-vous depuis le challenge' };
   }
   if (aujourdhui >= fin && j < 120 && !rendezVous.some((d) => d >= fin && d <= aujourdhui) && !relanceSansSuite) {
