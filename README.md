@@ -10,11 +10,11 @@ Chaque matin, Relais lit les échanges avec chaque client depuis son dernier cha
 
 **2. Brancher les connecteurs.** Dans **Paramètres › Connecteurs** : HubSpot, Notion, Gmail, Google Agenda, Google Drive et Slack. Chacun avec le compte qui voit les données : les messageries et agendas de Pierre et de Hugues, l'espace Notion de Biped.
 
-**3. Préparer Slack.** Créer le canal `#relais` et y inviter Pierre et Hugues. Relais y publie le message du matin ; Pierre et Hugues lui répondent dans le fil du client.
+**3. Écrire « Installe Relais » dans Claude.** Relais vérifie chaque connecteur et les 4 champs Relais de HubSpot, crée le canal `#relais` (privé, Pierre et Hugues invités) et le Google Doc « Relais · style de Pierre ». Il répond par une liste ✅ / ❌ / ➡️, puis lance son premier passage : le premier message arrive dans `#relais`. On peut le refaire sans risque.
 
-**4. Programmer le passage du matin.** Dans Claude, **Tâches programmées › Nouvelle tâche** :
-- quand : du lundi au vendredi à 8h15 (le départ peut glisser de quelques minutes : le message arrive vers 8h30) ;
-- consigne :
+**4. Créer le projet et la tâche.** Les deux lignes ➡️ de la liste, à faire à la main :
+- **Projet Claude « Relais »**, consigne « Tu es Relais. Suis le skill relais. ». Pierre et Hugues y parlent à Relais : « Pourquoi ce client est à 8 ? », « Réécris plus court », « Je l'ai eu, il revient en mai ».
+- **Tâches programmées › Nouvelle tâche**, du lundi au vendredi à 8h15 (le message arrive vers 8h30), consigne :
 
 ```
 Lance le passage du matin de Relais pour aujourd'hui, en suivant le skill relais (section 3).
@@ -22,15 +22,13 @@ Lance le passage du matin de Relais pour aujourd'hui, en suivant le skill relais
 
 La tâche tourne quand l'application Claude est ouverte sur un ordinateur allumé. S'il était éteint à 8h15, elle part au démarrage suivant. Les jours fériés, Relais ne fait rien. Le premier jour ouvré du mois, il ajoute le bilan mensuel.
 
-**5. Parler à Relais.** Créer un projet Claude « Relais », avec la consigne « Tu es Relais. Suis le skill relais. ». Pierre et Hugues y posent leurs questions : « Pourquoi ce client est à 8 ? », « Réécris plus court », « Je l'ai eu, il revient en mai ».
-
-**6. Le style de Pierre.** Le Google Doc « Relais · style de Pierre » se remplit tout seul quand Pierre modifie un brouillon avant de l'envoyer. Il peut aussi y écrire ses règles à la main.
+Ensuite, Pierre et Hugues répondent à Relais dans le fil du client sur `#relais`. Le Google Doc « Relais · style de Pierre » se remplit tout seul quand Pierre modifie un brouillon avant de l'envoyer ; il peut aussi y écrire ses règles à la main.
 
 ## Ce que Relais écrit, et seulement ça
 
 - Les 4 champs du groupe « Relais » sur les fiches entreprise HubSpot : Risque, Raison, Prochaine action, Date limite.
 - Des notes HubSpot qui commencent par `[Relais]` : sa mémoire.
-- Des brouillons de mail, des créneaux sans invité, le Google Doc de style, le message de `#relais`.
+- Des brouillons de mail, des créneaux sans invité, le Google Doc de style, le canal `#relais` et ses messages.
 
 ## Contenu
 
