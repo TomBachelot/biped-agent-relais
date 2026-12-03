@@ -68,7 +68,7 @@ export function noter(client, aujourdhui) {
     }
   }
   if (signePositif) {
-    ajustements.push({ valeur: -1, texte: `signe positif le ${jjmm(signePositif.date)}` });
+    ajustements.push({ valeur: -1, texte: `${signePositif.raison ?? 'signe positif'} le ${jjmm(signePositif.date)}` });
   }
 
   const brut = ajustements.reduce((somme, a) => somme + a.valeur, base);
