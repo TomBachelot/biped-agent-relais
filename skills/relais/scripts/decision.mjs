@@ -102,7 +102,7 @@ export function decider(client, aujourdhui, note = noter(client, aujourdhui).not
 export function passage(clients, aujourdhui) {
   const tous = clients.map((c) => {
     const n = noter(c, aujourdhui);
-    return { id: c.id, ...n, ...decider(c, aujourdhui, n.note) };
+    return { id: c.id, j: ecart(c.debut, aujourdhui), ...n, ...decider(c, aujourdhui, n.note) };
   });
   const jour = tous
     .filter((r) => r.aFaire)
@@ -113,6 +113,7 @@ export function passage(clients, aujourdhui) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const [fichier, aujourdhui = new Date().toISOString().slice(0, 10)] = process.argv.slice(2);
-  const clients = JSON.parse(readFileSync(fichier, 'utf8'));
+  const donnees = JSON.parse(readFileSync(fichier, 'utf8'));
+  const clients = Array.isArray(donnees) ? donnees : donnees.clients;
   console.log(JSON.stringify(passage(clients, aujourdhui), null, 2));
 }

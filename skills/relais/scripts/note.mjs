@@ -24,7 +24,7 @@ export function noter(client, aujourdhui) {
   } = client;
 
   if (refus) {
-    return { note: 10, detail: `10/10 = refus clair (${jjmm(refus.date)})`, compteARebours: null };
+    return { note: 10, detail: `10 (refus clair le ${jjmm(refus.date)})`, compteARebours: null };
   }
 
   const passes = (liste) => liste.filter((d) => d <= aujourdhui).sort();
@@ -34,11 +34,8 @@ export function noter(client, aujourdhui) {
   const silence = dernier ? ecart(dernier, aujourdhui) : j;
 
   if (!dernier && j < SEUIL_SILENCE) {
-    return {
-      note: null,
-      detail: `J+${j} · aucun échange pour l'instant`,
-      compteARebours: `seuil des ${SEUIL_SILENCE} jours dans ${jours(SEUIL_SILENCE - j)}`,
-    };
+    const compte = `seuil des ${SEUIL_SILENCE} jours dans ${jours(SEUIL_SILENCE - j)}`;
+    return { note: null, detail: `aucun échange pour l'instant, ${compte}`, compteARebours: compte };
   }
 
   let base;
@@ -62,27 +59,25 @@ export function noter(client, aujourdhui) {
 
   const ajustements = [];
   if (indicesBaisse.length >= 2) {
-    const liste = indicesBaisse.map((i) => `${i.type} ${jjmm(i.date)}`).join(', ');
-    ajustements.push({ valeur: 1, texte: `baisse d'intérêt (${liste})` });
+    const liste = indicesBaisse.map((i) => `${i.type} le ${jjmm(i.date)}`).join(', ');
+    ajustements.push({ valeur: 1, texte: `baisse d'intérêt : ${liste}` });
   }
   for (const r of relances) {
     if (!r.repondue && ecart(r.date, aujourdhui) >= DELAI_RELANCE) {
-      ajustements.push({ valeur: 1, texte: `relance sans réponse (${jjmm(r.date)})` });
+      ajustements.push({ valeur: 1, texte: `relance du ${jjmm(r.date)} sans réponse` });
     }
   }
   if (signePositif) {
-    ajustements.push({ valeur: -1, texte: `signe positif (${jjmm(signePositif.date)})` });
+    ajustements.push({ valeur: -1, texte: `signe positif le ${jjmm(signePositif.date)}` });
   }
 
   const brut = ajustements.reduce((somme, a) => somme + a.valeur, base);
   const note = Math.min(10, Math.max(0, brut));
-  const morceaux = [
-    `${note}/10 = base ${base} (${raison})`,
-    ...ajustements.map((a) => `${a.valeur > 0 ? '+' : '−'} 1 ${a.texte}`),
-  ];
-  if (brut !== note) morceaux.push(`(plafonné, total brut ${brut})`);
+  let detail = [`${base} (${raison})`, ...ajustements.map((a) => `${a.valeur > 0 ? '+' : '−'} 1 (${a.texte})`)].join(' ');
+  if (ajustements.length) detail += ` = ${brut}`;
+  if (brut > 10) detail += ', plafonnée à 10';
 
-  return { note, detail: morceaux.join(' '), compteARebours };
+  return { note, detail, compteARebours };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
