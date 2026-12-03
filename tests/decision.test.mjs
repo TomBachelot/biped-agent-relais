@@ -23,15 +23,35 @@ test('bilan physique pour un gros client en Pays de la Loire', () => {
   assert.equal(r.action, 'RDV physique');
 });
 
-test('J+30 sans échange depuis la fin : mail de Pierre', () => {
-  const r = decider(base, '2026-10-02');
-  assert.equal(r.action, 'Mail');
-  assert.equal(r.pour, 'Pierre');
+test('bilan jamais fait après J+30 : toujours proposé, en retard et urgent', () => {
+  const r = decider({ ...base, echanges: ['2026-10-01'] }, '2026-10-15');
+  assert.equal(r.action, 'RDV visio');
+  assert.equal(r.pour, 'Hugues');
+  assert.equal(r.urgent, true);
+  assert.match(r.jalon, /bilan en retard/);
 });
 
-test('J+60 sans échange : appel si gros client, sinon mail', () => {
-  assert.equal(decider({ ...base, montant: 2000 }, '2026-11-01').action, 'Appel');
-  assert.equal(decider(base, '2026-11-01').action, 'Mail');
+test('bilan : plus proposé à partir de J+120, le rendez-vous de suivi prend le relais', () => {
+  const r = decider({ ...base, echanges: ['2026-12-20'] }, '2026-12-30');
+  assert.match(r.jalon, /J\+120/);
+});
+
+test('proposition de bilan sans réponse : appel 10 jours après', () => {
+  const c = { ...base, relances: [{ date: '2026-09-14', type: 'Mail', repondue: false }] };
+  assert.equal(decider(c, '2026-09-20').action, 'Attente');
+  assert.equal(decider(c, '2026-09-24').action, 'Appel');
+});
+
+test('le client a répondu sans fixer de rendez-vous : le bilan est reproposé', () => {
+  const c = { ...base, relances: [{ date: '2026-09-14', type: 'Mail', repondue: true }], echanges: ['2026-09-16'] };
+  assert.equal(decider(c, '2026-09-20').action, 'RDV visio');
+});
+
+test('bilan fait puis 60 jours sans échange : appel si gros client, sinon mail', () => {
+  const c = { ...base, rendezVous: ['2026-09-20'] };
+  assert.equal(decider(c, '2026-11-18').action, 'Aucune');
+  assert.equal(decider(c, '2026-11-19').action, 'Mail');
+  assert.equal(decider({ ...c, montant: 2000 }, '2026-11-19').action, 'Appel');
 });
 
 test('J+120 sans rendez-vous : Hugues, rendez-vous si gros sinon appel', () => {
@@ -86,7 +106,7 @@ test('après le décideur sans réponse : rien jusqu\'au prochain jalon', () => 
 });
 
 test('3 refus du même type : action suivante', () => {
-  const r = decider({ ...base, refusParAction: { Mail: 3 } }, '2026-10-02');
+  const r = decider({ ...base, rendezVous: ['2026-09-20'], refusParAction: { Mail: 3 } }, '2026-11-19');
   assert.equal(r.action, 'Appel');
 });
 
