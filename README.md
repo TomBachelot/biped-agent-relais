@@ -23,6 +23,7 @@ Ensuite, Pierre et Hugues répondent à Relais dans le fil du client sur `#relai
 - Les 4 champs du groupe « Relais » sur les fiches entreprise HubSpot : Risque, Raison, Prochaine action, Date limite.
 - Des notes HubSpot qui commencent par `[Relais]` : sa mémoire.
 - Des brouillons de mail, des créneaux sans invité, le Google Doc de style, le canal `#relais` et ses messages.
+- À l'installation, sa tâche planifiée « Relais · passage du matin ».
 
 ## Contenu
 
