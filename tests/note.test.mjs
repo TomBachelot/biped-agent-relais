@@ -10,6 +10,11 @@ test('J+59 sans échange : pas encore de note, compte à rebours', () => {
   const r = cas(59);
   assert.equal(r.note, null);
   assert.equal(r.compteARebours, 'seuil des 60 jours dans 1 jour');
+  assert.equal(r.detail, 'aucun échange pour l\'instant, seuil des 60 jours dans 1 jour');
+});
+
+test('sans ajustement : la base seule, sans total', () => {
+  assert.equal(cas(60).detail, '7 (aucun échange depuis 60 jours)');
 });
 
 test('J+60 sans échange : base 7', () => {
@@ -59,7 +64,7 @@ test('un rendez-vous compte comme un échange', () => {
 test('base 7 + 1 relance sans réponse depuis 15 jours = 8, avec le détail', () => {
   const r = cas(63, { relances: [{ date: jour(48), repondue: false }] });
   assert.equal(r.note, 8);
-  assert.equal(r.detail, '8/10 = base 7 (aucun échange depuis 63 jours) + 1 relance sans réponse (19/10)');
+  assert.equal(r.detail, '7 (aucun échange depuis 63 jours) + 1 (relance du 19/10 sans réponse) = 8');
 });
 
 test('relance envoyée il y a 5 jours : pas encore comptée', () => {
@@ -88,14 +93,16 @@ test('deux indices de baisse : +1', () => {
 
 test('signe positif : −1', () => {
   const faits = { echanges: [jour(90)], rendezVous: [jour(30)], signePositif: { date: jour(90) } };
-  assert.equal(cas(100, faits).note, 1);
+  const r = cas(100, faits);
+  assert.equal(r.note, 1);
+  assert.equal(r.detail, '2 (échange récent) − 1 (signe positif le 30/11) = 1');
 });
 
 test('refus clair : 10, quoi qu\'il arrive', () => {
   const faits = { echanges: [jour(90)], rendezVous: [jour(30)], refus: { date: jour(95) } };
   const r = cas(100, faits);
   assert.equal(r.note, 10);
-  assert.equal(r.detail, '10/10 = refus clair (05/12)');
+  assert.equal(r.detail, '10 (refus clair le 05/12)');
 });
 
 test('la note ne dépasse jamais 10', () => {
@@ -112,7 +119,7 @@ test('la note ne dépasse jamais 10', () => {
   };
   const r = cas(63, faits);
   assert.equal(r.note, 10);
-  assert.match(r.detail, /plafonné, total brut 11/);
+  assert.match(r.detail, /= 11, plafonnée à 10$/);
 });
 
 test('un échange daté après aujourd\'hui est ignoré', () => {
