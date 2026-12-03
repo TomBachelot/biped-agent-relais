@@ -60,7 +60,7 @@ function bloc(r, a, aujourdhui, demo) {
     `${couleur(r.note)} *${nom}* · ${note} · J+${r.j}`,
     `Note${a.provisoire ? ' provisoire' : ''} : ${r.detail}`,
     r.question
-      ? `❓ Comment s'est passé ${r.action === 'Appel' ? 'l\'appel' : 'le rendez-vous'} prévu le ${jjmm(r.enCours.reporteAu ?? r.enCours.creneau)} ? Dis-le-moi ici, je prépare la suite.`
+      ? `❓ Comment s'est passé ${lien(r.action === 'Appel' ? 'l\'appel' : 'le rendez-vous', r.enCours.lien, demo)} prévu le ${jjmm(r.enCours.reporteAu ?? r.enCours.creneau)} ? Dis-le-moi ici, je prépare la suite.`
       : `→ ${texteAction(r, a, demo)} · ${r.pour} · ${quand(r.dateLimite, aujourdhui)}`,
   ];
 
@@ -83,7 +83,7 @@ function bloc(r, a, aujourdhui, demo) {
     lignes.push(`Prêt : ${lien(a.pret.texte, a.pret.lien, demo)}${a.pret.complement ? ` ${a.pret.complement}` : ''}`);
   }
   if (r.enCours && !r.question) {
-    lignes.push(`⏳ Prêt depuis le ${jjmm(r.enCours.reporteAu ?? r.enCours.date)}, pas encore traité${r.oublie ? ' · Hugues, tu peux regarder ?' : ''}`);
+    lignes.push(`⏳ ${lien('Prêt', r.enCours.lien, demo)} depuis le ${jjmm(r.enCours.reporteAu ?? r.enCours.date)}, pas encore traité${r.oublie ? ' · Hugues, tu peux regarder ?' : ''}`);
   }
   return lignes.join('\n');
 }
@@ -108,7 +108,7 @@ export function messageSlack(donnees, aujourdhui) {
   }
   for (const r of jour) parties.push(bloc(r, affichage[r.id], aujourdhui, demo));
   if (obsoletes.length) {
-    const liste = obsoletes.map((r) => `${nomClient(r.id, affichage[r.id], demo)} (${r.obsolete.creneau ? 'créneau' : 'brouillon'} ${r.obsolete.action} du ${jjmm(r.obsolete.date)})`).join(' · ');
+    const liste = obsoletes.map((r) => `${nomClient(r.id, affichage[r.id], demo)} (${lien(`${r.obsolete.creneau ? 'créneau' : 'brouillon'} ${r.obsolete.action}`, r.obsolete.lien, demo)} du ${jjmm(r.obsolete.date)})`).join(' · ');
     parties.push(`🧹 Plus utile, tu peux supprimer : ${liste}`);
   }
   if (aVerifier.length) {

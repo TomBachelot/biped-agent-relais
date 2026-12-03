@@ -16,10 +16,13 @@ export function lireNote(texte) {
       break;
     }
     let x;
-    if ((x = /^brouillon (\S+)$/.exec(p))) e.brouillon = x[1];
-    else if ((x = /^créneau (\d{4}-\d{2}-\d{2})(?: (\S+))?$/.exec(p))) {
+    if ((x = /^brouillon (\S+)(?: (\S+))?$/.exec(p))) {
+      e.brouillon = x[1];
+      if (x[2]) e.lien = x[2];
+    } else if ((x = /^créneau (\d{4}-\d{2}-\d{2})(?: (\S+))?(?: (\S+))?$/.exec(p))) {
       e.creneau = x[1];
       if (x[2]) e.idAgenda = x[2];
+      if (x[3]) e.lien = x[3];
     } else if ((x = /^au (\d{4}-\d{2}-\d{2})$/.exec(p))) e.au = x[1];
   }
   return e;
