@@ -1,20 +1,15 @@
-# biped-agent
+# biped-agent-relais
 
-Appli web de l'agent IA pour Biped. Next.js 16 (App Router), TypeScript, Tailwind, npm, Supabase, Vercel. Chaque fusion dans `main` part en production.
+Plugin Claude de Relais, l'agent de fidélisation de Biped.
 
 ## Règle absolue
 
-- Aucun nom ni e-mail de vrai client dans le code, les tests, les commits, les pull requests ou l'interface.
+- Aucun nom ni e-mail de vrai client dans le code, les tests, les commits, les pull requests ou la documentation.
 - Aucune donnée client, clé ou mot de passe dans le dépôt.
 
-## Périmètre
+## Travail
 
-- Faire uniquement ce qui est demandé. Amélioration hors périmètre : une ligne à la fin, sans la faire.
-- Pour une modification, ne changer que le point demandé.
-
-## Code
-
-- Code qui marche, solution la plus simple, sans commentaire inutile.
-- Migration, suppression ou action en production : la signaler, ne pas l'exécuter sans accord.
-- `npm run lint` et `npm run build` passent avant chaque pull request.
-- Travailler sur une branche, ouvrir une pull request vers `main`, ne jamais la fusionner.
+- Faire uniquement ce qui est demandé, en changeant seulement le point demandé.
+- Travailler sur une branche et ouvrir une pull request vers `main`. Ne jamais la fusionner sans l'accord de Tom.
+- Les tests (`node --test tests/note.test.mjs`) passent avant chaque fusion.
+- Toute règle de calcul de la note change à la fois dans `skills/relais/scripts/note.mjs`, ses tests et `skills/relais/SKILL.md`.
