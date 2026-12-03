@@ -4,11 +4,34 @@ L'agent de fidélisation de Biped. Entre deux challenges, Relais garde le lien.
 
 Chaque matin, Relais lit les échanges avec chaque client depuis son dernier challenge, calcule une note de risque sur 10 et prépare la bonne action dans les outils de Biped : un brouillon de mail, un créneau d'appel, une proposition de rendez-vous. Pierre et Hugues valident par un geste : envoyer, appeler, supprimer, déplacer. Rien ne part sans eux.
 
-## Installer Relais dans Claude
+## Mettre Relais en route chez Biped
 
-1. Dans Claude, ouvrir **Personnaliser › Plugins**.
-2. Ajouter la marketplace `TomBachelot/biped-agent-relais`.
-3. Installer le plugin **relais**.
+**1. Installer le plugin.** Dans Claude, **Personnaliser › Plugins › Importer** le fichier `relais-plugin.zip`. Pour une nouvelle version, réimporter le nouveau zip.
+
+**2. Brancher les connecteurs.** Dans **Paramètres › Connecteurs** : HubSpot, Notion, Gmail, Google Agenda, Google Drive et Slack. Chacun avec le compte qui voit les données : les messageries et agendas de Pierre et de Hugues, l'espace Notion de Biped.
+
+**3. Préparer Slack.** Créer le canal `#relais` et y inviter Pierre et Hugues. Relais y publie le message du matin ; Pierre et Hugues lui répondent dans le fil du client.
+
+**4. Programmer le passage du matin.** Dans Claude, **Tâches programmées › Nouvelle tâche** :
+- quand : du lundi au vendredi à 8h15 (le départ peut glisser de quelques minutes : le message arrive vers 8h30) ;
+- consigne :
+
+```
+Lance le passage du matin de Relais pour aujourd'hui, en suivant le skill relais, étapes 1 à 7.
+Si c'est le premier jour ouvré du mois, fais aussi le bilan mensuel (section 9).
+```
+
+La tâche tourne quand l'application Claude est ouverte sur un ordinateur allumé. S'il était éteint à 8h15, elle part au démarrage suivant.
+
+**5. Parler à Relais.** Créer un projet Claude « Relais », avec la consigne « Tu es Relais. Suis le skill relais. ». Pierre et Hugues y posent leurs questions : « Pourquoi ce client est à 8 ? », « Réécris plus court », « Je l'ai eu, il revient en mai ».
+
+**6. Le style de Pierre.** Le Google Doc « Relais · style de Pierre » se remplit tout seul quand Pierre modifie un brouillon avant de l'envoyer. Il peut aussi y écrire ses règles à la main.
+
+## Ce que Relais écrit, et seulement ça
+
+- Les 4 champs du groupe « Relais » sur les fiches entreprise HubSpot : Risque, Raison, Prochaine action, Date limite.
+- Des notes HubSpot qui commencent par `[Relais]` : sa mémoire.
+- Des brouillons de mail, des créneaux sans invité, le Google Doc de style, le message de `#relais`.
 
 ## Contenu
 
@@ -17,12 +40,12 @@ Chaque matin, Relais lit les échanges avec chaque client depuis son dernier cha
 | `skills/relais/SKILL.md` | Les instructions de Relais |
 | `skills/relais/scripts/note.mjs` | Le calcul de la note de risque |
 | `skills/relais/scripts/decision.mjs` | Le choix de l'action et des 5 clients du jour |
-| `skills/relais/scripts/slack.mjs` | L'écriture du message Slack du matin |
-| `tests/note.test.mjs` | Les cas de test de la note |
-| `tests/decision.test.mjs` | Les cas de test de l'action |
-| `tests/slack.test.mjs` | Les cas de test du message Slack |
-| `.claude-plugin/` | La fiche du plugin et de la marketplace |
+| `skills/relais/scripts/memoire.mjs` | La lecture des notes `[Relais]` : propositions en cours, refus |
+| `skills/relais/scripts/slack.mjs` | Le message Slack du matin |
+| `skills/relais/scripts/bilan.mjs` | Le bilan mensuel pour Hugues |
+| `tests/` | Les cas de test de chaque programme |
+| `.claude-plugin/` | La fiche du plugin |
 
 ## Tests
 
-Les tests se lancent tout seuls sur GitHub à chaque changement. En local : `node --test tests/note.test.mjs tests/decision.test.mjs tests/slack.test.mjs`.
+Les tests se lancent tout seuls sur GitHub à chaque changement. En local : `node --test tests/*.test.mjs`.
