@@ -87,5 +87,6 @@ test('jour calme : pas de message', () => {
 test('date limite passée : aujourd\'hui, avec la date prévue', () => {
   const sansRelance = { ...client, relances: [], echanges: [] };
   const m = messageSlack({ clients: [sansRelance] }, aujourdhui);
-  assert.ok(m.includes('· aujourd\'hui (prévu le 31/10)'));
+  assert.ok(m.includes('· aujourd\'hui (prévu le 01/10)'));
+  assert.ok(m.includes('RDV bilan visio'));
 });

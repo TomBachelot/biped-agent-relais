@@ -98,6 +98,11 @@ test('signe positif : −1', () => {
   assert.equal(r.detail, '2 (échange récent) − 1 (signe positif le 30/11) = 1');
 });
 
+test('vente ouverte pour le prochain challenge : −1 avec sa raison', () => {
+  const faits = { echanges: [jour(90)], signePositif: { date: jour(93), raison: 'vente 2027 ouverte' } };
+  assert.equal(cas(100, faits).detail, '2 (échange récent) − 1 (vente 2027 ouverte le 03/12) = 1');
+});
+
 test('refus clair : 10, quoi qu\'il arrive', () => {
   const faits = { echanges: [jour(90)], rendezVous: [jour(30)], refus: { date: jour(95) } };
   const r = cas(100, faits);

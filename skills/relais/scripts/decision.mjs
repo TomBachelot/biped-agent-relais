@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
-import { noter, DELAI_RELANCE } from './note.mjs';
+import { noter, DELAI_RELANCE, SEUIL_SILENCE } from './note.mjs';
 
 const JOUR = 86400000;
 
@@ -9,6 +9,7 @@ export const PRIX_PLANCHER = 180;
 export const MAX_PAR_JOUR = 5;
 export const MAX_REFUS = 3;
 export const DUREE_CHALLENGE = 12;
+export const DELAI_BILAN = 30;
 
 const temps = (d) => Date.parse(`${d}T00:00:00Z`);
 const ecart = (de, a) => Math.round((temps(a) - temps(de)) / JOUR);
@@ -58,7 +59,9 @@ function brute(client, aujourdhui) {
     }
   }
 
-  const faitDepuis = (d) => relances.some((r) => r.date >= d) || contacts.some((c) => c >= d);
+  const relancesDepuisFin = relances.filter((r) => r.date >= fin && r.date <= aujourdhui);
+  const relanceSansSuite = relancesDepuisFin.length > 0 && !relancesDepuisFin.at(-1).repondue;
+  const dernierContact = [...contacts, ...relances.map((r) => r.date).filter((d) => d <= aujourdhui)].sort().at(-1) ?? fin;
 
   if (j >= 395) {
     return { action: 'Reconquête', pour: 'Pierre', dateLimite: plus(debut, 395), jalon: 'J+395 · pas revenu' };
@@ -69,18 +72,20 @@ function brute(client, aujourdhui) {
   if (j >= 120 && !rendezVous.some((d) => d >= debut && d <= aujourdhui)) {
     return { action: gros ? rdv(client) : 'Appel', pour: 'Hugues', dateLimite: plus(debut, 120), jalon: 'J+120 · aucun rendez-vous depuis le challenge' };
   }
-  if (j >= 60 && !faitDepuis(fin)) {
-    return { action: gros ? 'Appel' : 'Mail', pour: 'Pierre', dateLimite: plus(debut, 60), jalon: 'J+60 · aucun échange depuis la fin du challenge' };
+  if (aujourdhui >= fin && j < 120 && !rendezVous.some((d) => d >= fin && d <= aujourdhui) && !relanceSansSuite) {
+    const dateLimite = plus(debut, DELAI_BILAN);
+    const retard = dateLimite < aujourdhui ? `bilan en retard (prévu avant le ${dateLimite})` : 'bilan à faire';
+    return { action: rdv(client), pour: 'Hugues', dateLimite, jalon: `fin du challenge · ${retard}` };
   }
-  if (j >= 30 && !faitDepuis(fin)) {
-    return { action: 'Mail', pour: 'Pierre', dateLimite: plus(debut, 30), jalon: 'J+30 · aucun échange depuis la fin du challenge' };
-  }
-  if (j < 30 && aujourdhui >= fin && !rendezVous.some((d) => d >= fin && d <= aujourdhui)) {
-    return { action: gros && client.paysDeLaLoire ? 'RDV physique' : 'RDV visio', pour: 'Hugues', dateLimite: plus(debut, 30), jalon: 'fin du challenge · bilan à faire' };
+  if (ecart(dernierContact, aujourdhui) >= SEUIL_SILENCE) {
+    return { action: gros ? 'Appel' : 'Mail', pour: 'Pierre', dateLimite: aujourdhui, jalon: `aucun échange depuis ${ecart(dernierContact, aujourdhui)} jours` };
   }
 
-  const prochain = [30, 60, 120, 213, 395].find((n) => n > j);
-  return { action: 'Aucune', pour: null, dateLimite: null, jalon: prochain ? `prochain jalon J+${prochain} le ${plus(debut, prochain)}` : 'aucun jalon' };
+  const jalons = [
+    [plus(dernierContact, SEUIL_SILENCE), `${SEUIL_SILENCE} jours sans échange`],
+    ...[120, 213, 395].map((n) => [plus(debut, n), `J+${n}`]),
+  ].filter(([d]) => d > aujourdhui).sort(([a], [b]) => a.localeCompare(b));
+  return { action: 'Aucune', pour: null, dateLimite: null, jalon: jalons.length ? `prochain jalon ${jalons[0][1]} le ${jalons[0][0]}` : 'aucun jalon' };
 }
 
 export function decider(client, aujourdhui, note = noter(client, aujourdhui).note) {
